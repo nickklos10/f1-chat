@@ -1077,12 +1077,6 @@ article td {
   margin: 6px 14px;
   font-size: 17px;
 }
-.versus label:nth-child(1) {
-  border-top: 3px solid #ff4840;
-}
-.versus label:nth-child(2) {
-  border-top: 3px solid #5d9bff;
-}
 .sim-copy {
   margin-left: auto;
 }

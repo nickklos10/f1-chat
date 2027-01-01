@@ -1,3 +1,4 @@
+import { Rankings, teamColor } from "./rankings";
 import { Classification } from "./classification";
 import { useState } from "react";
 import { ChevronDown, ArrowUpRight } from "lucide-react";
@@ -9,26 +10,16 @@ type Props = {
   onYear: (n: number) => void;
   ask: (q: string) => void;
   calendar: boolean;
+  focusCode?: string;
 };
-const colors: Record<string, string> = {
-  McLaren: "#ff8700",
-  Mercedes: "#03d6be",
-  Ferrari: "#ff3024",
-  "Red Bull": "#4077ff",
-  Williams: "#36aaff",
-  Alpine: "#ff82d4",
-  "Aston Martin": "#219d83",
-  RB: "#7893ff",
-  Audi: "#ccc",
-  Sauber: "#54ef39",
-  Cadillac: "#b1ac94",
-};
-export function Results({ season, onYear, ask, calendar }: Props) {
-  const { year, races, drivers, constructors } = season;
+export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
+  const { year, races, drivers } = season;
   const [expanded, setExpanded] = useState<number[]>([]);
   const [view, setView] = useState("Drivers");
   const [pair, setPair] = useState([drivers[0], drivers[1]]);
   const [left, right] = pair;
+  const colors = pair.map((d) => teamColor(d.team));
+  if (colors[0] === colors[1]) colors[1] = "var(--ink)";
   const driver = (code: string) => drivers.find((d) => d.code === code);
   const shared = races.filter((r) =>
     pair.every((d) => r.results.includes(d.code)),
@@ -40,7 +31,7 @@ export function Results({ season, onYear, ask, calendar }: Props) {
     <section className="wrap section">
       <div className="eyebrow">
         <i />
-        Season archive
+        {year} season · {races.length} rounds
       </div>
       <div className="row">
         <h1>{calendar ? "Calendar" : "Standings"}</h1>
@@ -112,7 +103,11 @@ export function Results({ season, onYear, ask, calendar }: Props) {
             <>
               <div className="versus">
                 {pair.map((d, i) => (
-                  <div key={i} className="panel">
+                  <div
+                    key={i}
+                    className="panel"
+                    style={{ borderTopColor: colors[i] }}
+                  >
                     <label className="driver-select">
                       {d.name}
                       <ChevronDown size={16} />
@@ -167,7 +162,15 @@ export function Results({ season, onYear, ask, calendar }: Props) {
               </button>
               {shared.length > 1 && (
                 <div className="panel plot">
-                  <h2>Race results</h2>
+                  <div className="plot-key">
+                    <h2>Race results</h2>
+                    {pair.map((d, i) => (
+                      <span key={d.code}>
+                        <i style={{ borderColor: colors[i] }} />
+                        {d.code}
+                      </span>
+                    ))}
+                  </div>
                   <svg
                     role="img"
                     aria-label="Driver positions by shared Grand Prix. Higher is better."
@@ -191,7 +194,7 @@ export function Results({ season, onYear, ask, calendar }: Props) {
                       </g>
                     ))}
                     {pair.map((d, i) => {
-                      const color = i ? "#5d9bff" : "#ff4840";
+                      const color = colors[i];
                       const coords = shared.map((r, j) => ({
                         x: 47 + (788 * j) / (shared.length - 1),
                         pos: r.results.indexOf(d.code) + 1,
@@ -203,6 +206,7 @@ export function Results({ season, onYear, ask, calendar }: Props) {
                             fill="none"
                             stroke={color}
                             strokeWidth="2.5"
+                            strokeDasharray={i ? "6 3" : undefined}
                             points={coords
                               .map((c) => c.x + "," + (12 + 8 * c.pos))
                               .join(" ")}
@@ -271,48 +275,18 @@ export function Results({ season, onYear, ask, calendar }: Props) {
               </div>
             </>
           ) : (
-            <div className="panel">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Pos</th>
-                    <th>{view === "Drivers" ? "Driver" : "Team"}</th>
-                    <th>Wins</th>
-                    <th>Pts</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {(view === "Drivers" ? drivers : constructors).map(
-                    (entry, i) => {
-                      const team =
-                        "team" in entry ? String(entry.team) : entry.name;
-                      return (
-                        <tr key={entry.name}>
-                          <td>{i + 1}</td>
-                          <td>
-                            <div
-                              className="entrant"
-                              style={{
-                                borderColor:
-                                  colors[team.replace(" F1 Team", "")] ||
-                                  "#aaa",
-                              }}
-                            >
-                              {entry.name}
-                              {view === "Drivers" && <small>{team}</small>}
-                            </div>
-                          </td>
-                          <td>{entry.wins}</td>
-                          <td>
-                            <b>{entry.points}</b>
-                          </td>
-                        </tr>
-                      );
-                    },
-                  )}
-                </tbody>
-              </table>
-            </div>
+            <Rankings
+              key={view + focusCode}
+              season={season}
+              focusCode={focusCode}
+              driversView={view === "Drivers"}
+              ask={ask}
+              compare={(d) => {
+                setPair([d, drivers.find((p) => p !== d)]);
+                setView("Head to head");
+                window.scrollTo(0, 0);
+              }}
+            />
           )}
         </>
       )}

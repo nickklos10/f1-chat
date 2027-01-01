@@ -14,7 +14,9 @@ export function useTiming() {
   const [playing, setPlaying] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [elapsed, setElapsed] = useState(0);
+  const [elapsed, setElapsed] = useState(() =>
+    location.hash.includes("?replay&pass") ? 136000 : 0,
+  );
   const [tick, setTick] = useState(0);
   const [connected, setConnected] = useState(false);
   const isLive = choice === "live" || (!choice && connected);

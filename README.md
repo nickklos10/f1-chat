@@ -31,6 +31,8 @@ The undercut calculator estimates the chasing car’s margin after both stops. P
 
 The car is an original Three.js concept model. Air paths illustrate the principle of airflow. They are not computed fluid dynamics. The racing artwork is AI-generated. This project has no affiliation with Formula 1 or its teams.
 
+Search drivers and pages with Ctrl+K or ⌘K. Select a driver in Standings to inspect their points and Grand Prix finishing positions or start a comparison. The helmet artwork uses team colors and shows the selected championship rank. It is an original illustration, independent of the driver's real helmet design.
+
 ## Timing and telemetry
 
 Open [Timing](http://localhost:3000/#timing) to detect a session or [Monza replay](http://localhost:3000/#timing?replay) to play only the recording. The replay covers five minutes of the 2025 Italian GP from 13:05:35 UTC. The map uses approximate car locations. A complete lap provides the circuit trace. The brake channel indicates activation. Gaps, positions, laps and car samples arrive independently. A dash means data is unavailable. The pit wall answers supported questions locally using the clock on screen. Try “Gap between NOR and VER” or “Leclerc tyre age”.
@@ -40,6 +42,12 @@ Live access requires a subscription from [OpenF1](https://openf1.org/auth). Put 
 The browser polls `/api/timing` roughly every six seconds during a session. The display buffers ten seconds and can add up to two minutes of TV delay. Network and provider latency vary. The server requires a recent telemetry sample before reporting an active feed and backs off on rate limits. Requests are shared within a single Node process. The API sends an initial 175-second window, then overlapping updates. An unchanged snapshot returns HTTP 204. Historical playback skips live polling when selected explicitly. Position, weather and race control queries request recent changes with a full reconciliation every two minutes. For multiple workers or replicas, move upstream polling and rate limiting to a shared service first.
 
 The included extract in `public/monza.json` adapts [OpenF1](https://openf1.org/) session 9912 under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The importer trims time ranges, normalizes fields and combines nine endpoints. Rebuild with `node -r ts-node/register/transpile-only src/scripts/monza.cjs`.
+
+### Free race-day options
+
+When the in-app live feed is unavailable, the Timing page links to [F1Dash](https://f1dash.net/) for separate viewing. Its [free API](https://f1dash.net/api) allows 30 requests an hour and includes track positions and race control. That is roughly one snapshot every two minutes. The [terms](https://f1dash.net/terms) restrict republication without permission.
+
+[RaceHooks](https://racehooks.io/pricing) offers live session status, track status, lap count, weather and the driver list for testing. These events could support a session summary. They lack the per-car speed, RPM, gear, braking and throttle channels needed by the telemetry view. [FastF1’s recording client](https://docs.fastf1.dev/api_reference/livetiming.html) requires an F1 TV subscription. [OpenF1](https://openf1.org/) classifies data as historical 30 minutes after a session ends. The bundled replay keeps that recording available even during a live session. Before distributing additional feeds check the provider agreement and [Formula 1 usage guidelines](https://www.formula1.com/en/information/guidelines.4EOKE9RRqevL4niTK9kWyt).
 
 ## Season archive
 

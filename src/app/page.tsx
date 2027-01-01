@@ -16,6 +16,7 @@ import {
   Clapperboard,
   ChartSpline,
 } from "lucide-react";
+import { CommandMenu } from "@/components/command-menu";
 import { PitChat, History } from "@/components/pit-chat";
 import { useChatSessions } from "@/hooks/use-chat-sessions";
 import { seasons, modes } from "@/lib/seasons";
@@ -44,6 +45,8 @@ const pages = [
 export default function Home() {
   const { resolvedTheme, setTheme } = useTheme();
   const [page, setPage] = useState("chat");
+  const [revision, setRevision] = useState(0);
+  const [route, setRoute] = useState("");
   const [menu, setMenu] = useState(false);
   const [history, setHistory] = useState(false);
   const [season, setSeason] = useState(seasons[0]);
@@ -51,6 +54,7 @@ export default function Home() {
   const chat = useChatSessions();
   useEffect(() => {
     function sync() {
+      setRoute(location.hash);
       setPage(
         pages.find(([id]) => location.hash.split("?")[0] === "#" + id)?.[0] ||
           "chat",
@@ -132,6 +136,11 @@ export default function Home() {
             </button>
           </nav>
           <div className="utilities">
+            <CommandMenu
+              season={season}
+              pages={pages}
+              onReselect={() => setRevision((r) => r + 1)}
+            />
             <button
               className="action"
               aria-label="Chat history"
@@ -165,11 +174,15 @@ export default function Home() {
             onMode={setMode}
           />
         )}
-        {page === "timing" && <Timing />}
+        {page === "timing" && <Timing key={route + revision} />}
         {page === "strategy" && <Strategy />}
         {(page === "standings" || page === "calendar") && (
           <Results
-            key={season.year}
+            key={season.year + route + revision}
+            focusCode={
+              new URLSearchParams(route.split("?")[1]).get("driver") ??
+              undefined
+            }
             season={season}
             onYear={onYear}
             ask={ask}

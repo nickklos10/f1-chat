@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import "./fonts/font.css";
 import "@fontsource-variable/archivo/standard.css";
 import "@fontsource-variable/archivo/standard-italic.css";
+import "@fontsource/barlow-condensed/latin-700.css";
+import "@fontsource/barlow-condensed/latin-800.css";
 import "./globals.css";
+import "./paddock.css";
 import { Toaster } from "sonner";
 import { ThemeProvider } from "next-themes";
 

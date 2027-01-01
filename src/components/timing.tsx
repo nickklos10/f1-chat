@@ -643,12 +643,9 @@ export default function Timing() {
               <button className="pill" onClick={() => clock.choose("replay")}>
                 Watch the Monza replay
               </button>
-              <a
-                href="https://openf1.org/auth"
-                target="_blank"
-                rel="noreferrer"
-              >
-                OpenF1 live access <ArrowUpRight aria-hidden size={15} />
+              <a href="https://f1dash.net/" target="_blank" rel="noreferrer">
+                Free live timing on F1Dash{" "}
+                <ArrowUpRight aria-hidden size={15} />
               </a>
             </div>
           )}

@@ -22,6 +22,7 @@ import * as Dialog from "@radix-ui/react-dialog";
 import Markdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { toast } from "sonner";
+import { teamColor } from "./rankings";
 import { modes, seasons, topics } from "@/lib/seasons";
 import type { useChatSessions } from "@/hooks/use-chat-sessions";
 
@@ -206,7 +207,7 @@ function Starters({
     <div className="briefing">
       <section>
         <div className="row">
-          <h2>Questions from the paddock</h2>
+          <h2>Paddock questions</h2>
           <button
             className="action muted"
             onClick={() => setIndex((i) => i + 1)}
@@ -222,7 +223,11 @@ function Starters({
             onClick={() => ask(questions[index % questions.length])}
           >
             <span className={"thumb photo-" + i} />
-            <span>{questions[index % questions.length]}</span>
+            <span>
+              <small>{title}</small>
+              {questions[index % questions.length]}
+            </span>
+            <ArrowUpRight size={17} />
           </button>
         ))}
       </section>
@@ -230,7 +235,7 @@ function Starters({
         <div className="row">
           <h2>{year} standings</h2>
           <a className="action" href="#standings">
-            View all
+            View all <ArrowUpRight size={15} />
           </a>
         </div>
         <div className="mini-standing">
@@ -248,7 +253,10 @@ function Starters({
             }
           >
             <span>{i + 1}</span>
-            <strong>{d.name}</strong>
+            <strong>
+              <i style={{ background: teamColor(d.team) }} />
+              {d.name}
+            </strong>
             <span>{d.wins}</span>
             <b>{d.points}</b>
           </button>
@@ -274,14 +282,22 @@ export function PitChat(props: Props) {
           <div className="wrap">
             <span>
               <i aria-hidden="true" />
-              Monza · 7 September 2025
+              Monza <em /> 7 Sep 2025
             </span>
             <h1>Italian Grand Prix</h1>
-            <p>Follow Norris and Verstappen through the opening laps.</p>
-            <a href="#timing?replay">
-              <Play fill="currentColor" size={15} />
-              Replay timing <span>5 min</span>
-            </a>
+            <p>
+              Norris leads by half a second. Follow the opening laps through
+              both cars’ telemetry.
+            </p>
+            <div className="moment-actions">
+              <a href="#timing?replay">
+                <Play fill="currentColor" size={15} />
+                Replay timing <span>5 min</span>
+              </a>
+              <a href="#timing?replay&pass">
+                Jump to lap 4 <ArrowUpRight size={16} />
+              </a>
+            </div>
           </div>
         </section>
         <div className="wrap home">
