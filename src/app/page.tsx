@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTheme } from "next-themes";
 import {
+  Radio,
+  ChevronDown,
   MessageSquare,
   CalendarDays,
   Trophy,
@@ -21,12 +23,17 @@ import { Results } from "@/components/results";
 import { Strategy } from "@/components/strategy";
 import { Films } from "@/components/films";
 
+const Timing = dynamic(() => import("@/components/timing"), {
+  ssr: false,
+  loading: () => <p className="wrap section">Opening race centre…</p>,
+});
 const Garage = dynamic(() => import("@/components/garage"), {
   ssr: false,
   loading: () => <p className="wrap section">Loading 3D garage…</p>,
 });
 const pages = [
   ["chat", "Chat", MessageSquare],
+  ["timing", "Timing", Radio],
   ["strategy", "Strategy", ChartSpline],
   ["standings", "Standings", Trophy],
   ["calendar", "Calendar", CalendarDays],
@@ -37,6 +44,7 @@ const pages = [
 export default function Home() {
   const { resolvedTheme, setTheme } = useTheme();
   const [page, setPage] = useState("chat");
+  const [menu, setMenu] = useState(false);
   const [history, setHistory] = useState(false);
   const [season, setSeason] = useState(seasons[0]);
   const [mode, setMode] = useState(modes[0]);
@@ -47,6 +55,7 @@ export default function Home() {
         pages.find(([id]) => location.hash.split("?")[0] === "#" + id)?.[0] ||
           "chat",
       );
+      setMenu(false);
       window.scrollTo(0, 0);
     }
     sync();
@@ -62,6 +71,16 @@ export default function Home() {
     setSeason(seasons.find((s) => s.year === year));
   return (
     <>
+      <a
+        href="#main-content"
+        className="skip"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main-content")?.focus();
+        }}
+      >
+        Skip navigation
+      </a>
       <header className="top">
         <div className="bar">
           <a
@@ -80,17 +99,37 @@ export default function Home() {
             </svg>
             F1GPT
           </a>
-          <nav aria-label="Main">
+          <nav
+            aria-label="Main"
+            data-open={menu}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setMenu(false);
+                document.getElementById("more-nav")?.focus();
+              }
+            }}
+          >
             {pages.map(([id, name, Icon]) => (
               <a
                 key={id}
                 aria-current={page === id ? "page" : undefined}
+                onClick={() => setMenu(false)}
                 href={"#" + id}
               >
-                <Icon size={17} />
+                {id === "timing" && <Icon size={18} />}
                 {name}
               </a>
             ))}
+            <button
+              id="more-nav"
+              aria-expanded={menu}
+              onClick={() => setMenu(!menu)}
+            >
+              {["calendar", "garage", "videos"].includes(page)
+                ? pages.find((p) => p[0] === page)[1]
+                : "More"}
+              <ChevronDown size={15} />
+            </button>
           </nav>
           <div className="utilities">
             <button
@@ -115,7 +154,7 @@ export default function Home() {
           </div>
         </div>
       </header>
-      <main>
+      <main id="main-content" tabIndex={-1} onClick={() => setMenu(false)}>
         {page === "chat" && (
           <PitChat
             key={chat.current?.id}
@@ -126,6 +165,7 @@ export default function Home() {
             onMode={setMode}
           />
         )}
+        {page === "timing" && <Timing />}
         {page === "strategy" && <Strategy />}
         {(page === "standings" || page === "calendar") && (
           <Results

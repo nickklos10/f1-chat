@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import "@fontsource-variable/inter";
+import "./fonts/font.css";
 import "@fontsource-variable/archivo/standard.css";
 import "@fontsource-variable/archivo/standard-italic.css";
 import "./globals.css";
@@ -9,7 +9,7 @@ import { ThemeProvider } from "next-themes";
 export const metadata: Metadata = {
   title: "F1GPT — Your Formula 1 race engineer",
   description:
-    "Compare drivers, explore the car in 3D and ask about Formula 1 race strategy, history and results.",
+    "Follow Formula 1 timing and telemetry, compare drivers, test pit strategy and explore the car in 3D.",
   authors: [{ name: "Nicholas Klos" }],
 };
 export default function RootLayout({

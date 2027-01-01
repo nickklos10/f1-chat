@@ -41,10 +41,7 @@ export function Results({ season, onYear, ask, calendar }: Props) {
         Season archive
       </div>
       <div className="row">
-        <h1>
-          {calendar ? "Calendar" : "Standings"}
-          <span>.</span>
-        </h1>
+        <h1>{calendar ? "Calendar" : "Standings"}</h1>
         <SeasonSelect year={year} onYear={onYear} />
       </div>
       {calendar ? (
@@ -314,7 +311,7 @@ export function Results({ season, onYear, ask, calendar }: Props) {
           target="_blank"
           rel="noreferrer"
         >
-          Jolpica F1 ↗
+          Jolpica F1 <ArrowUpRight aria-hidden size={15} />
         </a>
       </p>
     </section>

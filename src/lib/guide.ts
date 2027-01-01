@@ -148,7 +148,13 @@ export function guide(question: string, year: number, mode: string) {
     season.year +
     "/)";
   const title = "**" + season.year + " season**";
-  if (/next race|upcoming|live timing|today|next grand prix/.test(q))
+  if (
+    /live timing|who is leading (?:now|right now)|who leads (?:now|right now)|live telemetry/.test(
+      q,
+    )
+  )
+    return "Open [Race timing](#timing) to check the live feed or replay Monza. Ask the pit wall there about positions, gaps and telemetry at the displayed time.";
+  if (/next race|upcoming|today|next grand prix/.test(q))
     return "I have archived results through 2026. I can’t confirm a live session or the next race. Check the [official race calendar](https://www.formula1.com/en/racing).";
   const race = races.find(
     (r) =>
@@ -187,7 +193,7 @@ export function guide(question: string, year: number, mode: string) {
     const positions = results.map((d, i) => "P" + (i + 1) + " · " + d.name);
     const lines = known.length
       ? positions.filter((_, i) => known.includes(results[i]))
-      : positions.slice(0, short ? 1 : 3);
+      : positions.slice(0, short && !q.includes("podium") ? 1 : 3);
     return (
       "**" +
       race.name +

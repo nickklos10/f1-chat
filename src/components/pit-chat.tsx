@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
   ArrowUpRight,
+  Play,
   CalendarDays,
   Check,
   ChevronDown,
@@ -130,7 +131,9 @@ function Composer({ chat, year, onYear, mode, onMode }: Props) {
       <textarea
         ref={textarea}
         rows={1}
-        placeholder={listening ? "Listening…" : "Ask anything about Formula 1…"}
+        placeholder={
+          listening ? "Listening…" : "Ask about F1, strategy or results…"
+        }
         aria-label="Question"
         value={value}
         maxLength={2000}
@@ -190,37 +193,68 @@ function Composer({ chat, year, onYear, mode, onMode }: Props) {
   );
 }
 
-function Starters({ ask }: { ask: (q: string) => void }) {
+function Starters({
+  ask,
+  year,
+}: {
+  ask: (question: string) => void;
+  year: number;
+}) {
   const [index, setIndex] = useState(0);
+  const standings = seasons.find((s) => s.year === year).drivers;
   return (
-    <section className="starters">
-      <div className="row">
-        <h2>Explore F1</h2>
-        <button className="muted action" onClick={() => setIndex((i) => i + 1)}>
-          <Shuffle size={16} />
-          Shuffle
-        </button>
-      </div>
-      <div className="cards">
-        {topics.map(({ title, questions }, i) => {
-          const prompt = questions[index % questions.length];
-          return (
-            <button
-              key={title}
-              className={"topic topic-" + i}
-              onClick={() => ask(prompt)}
-            >
-              <span className="photo" />
-              <ArrowUpRight size={19} />
-              <span className="tag">{title}</span>
-              <span key={prompt} className="question">
-                {prompt}
-              </span>
-            </button>
-          );
-        })}
-      </div>
-    </section>
+    <div className="briefing">
+      <section>
+        <div className="row">
+          <h2>Questions from the paddock</h2>
+          <button
+            className="action muted"
+            onClick={() => setIndex((i) => i + 1)}
+          >
+            <Shuffle size={16} />
+            Shuffle
+          </button>
+        </div>
+        {topics.map(({ title, questions }, i) => (
+          <button
+            key={title}
+            className="ask-row"
+            onClick={() => ask(questions[index % questions.length])}
+          >
+            <span className={"thumb photo-" + i} />
+            <span>{questions[index % questions.length]}</span>
+          </button>
+        ))}
+      </section>
+      <section>
+        <div className="row">
+          <h2>{year} standings</h2>
+          <a className="action" href="#standings">
+            View all
+          </a>
+        </div>
+        <div className="mini-standing">
+          <span>Pos</span>
+          <span>Driver</span>
+          <span>Wins</span>
+          <span>Pts</span>
+        </div>
+        {standings.slice(0, 5).map((d, i) => (
+          <button
+            key={d.code}
+            className="mini-standing"
+            onClick={() =>
+              ask("How did " + d.name + " finish in " + year + "?")
+            }
+          >
+            <span>{i + 1}</span>
+            <strong>{d.name}</strong>
+            <span>{d.wins}</span>
+            <b>{d.points}</b>
+          </button>
+        ))}
+      </section>
+    </div>
   );
 }
 export function PitChat(props: Props) {
@@ -236,22 +270,23 @@ export function PitChat(props: Props) {
   if (!messages?.length)
     return (
       <>
-        <section className="hero">
-          <div className="hero-art" />
+        <section className="feature">
           <div className="wrap">
-            <div className="eyebrow">
-              <i />
-              Formula 1 Intelligence
-            </div>
-            <h1>
-              Ask F1GPT<span>.</span>
-            </h1>
-            <p>Your AI race engineer, on and off the track.</p>
+            <span>
+              <i aria-hidden="true" />
+              Monza · 7 September 2025
+            </span>
+            <h1>Italian Grand Prix</h1>
+            <p>Follow Norris and Verstappen through the opening laps.</p>
+            <a href="#timing?replay">
+              <Play fill="currentColor" size={15} />
+              Replay timing <span>5 min</span>
+            </a>
           </div>
         </section>
         <div className="wrap home">
           {composer}
-          <Starters ask={(q) => chat.ask(q, year, mode)} />
+          <Starters year={year} ask={(q) => chat.ask(q, year, mode)} />
         </div>
       </>
     );
@@ -323,19 +358,20 @@ export function PitChat(props: Props) {
                 <div className="route-links">
                   {/undercut|overcut|pit stop|tyre/i.test(m.content) && (
                     <a className="pill" href="#strategy">
-                      Run a strategy scenario ↗
+                      Run a strategy scenario{" "}
+                      <ArrowUpRight aria-hidden size={15} />
                     </a>
                   )}
                   {/downforce|wing|halo|suspension|cockpit/i.test(
                     m.content,
                   ) && (
                     <a className="pill" href="#garage">
-                      Explore the car ↗
+                      Explore the car <ArrowUpRight aria-hidden size={15} />
                     </a>
                   )}
                   {/season|podium|championship/i.test(m.content) && (
                     <a className="pill" href="#standings">
-                      Explore standings ↗
+                      Explore standings <ArrowUpRight aria-hidden size={15} />
                     </a>
                   )}
                 </div>

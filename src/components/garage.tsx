@@ -117,9 +117,7 @@ export default function Garage({ ask }: { ask: (q: string) => void }) {
         <i />
         Interactive model
       </div>
-      <h1>
-        3D Garage<span>.</span>
-      </h1>
+      <h1>3D Garage</h1>
       {failed ? (
         <>
           <p>

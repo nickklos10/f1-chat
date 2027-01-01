@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Play } from "lucide-react";
+import { Play, ArrowUpRight } from "lucide-react";
 
 const films = [
   [
@@ -27,9 +27,7 @@ export function Films() {
         <i />
         F1GPT Originals
       </div>
-      <h1>
-        Videos<span>.</span>
-      </h1>
+      <h1>Videos</h1>
       <div className="theater">
         <div>
           <video
@@ -65,7 +63,7 @@ export function Films() {
             </button>
           ))}
           <a href="#garage" className="pill action">
-            Explore in 3D ↗
+            Explore in 3D <ArrowUpRight aria-hidden size={15} />
           </a>
         </div>
       </div>

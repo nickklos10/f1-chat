@@ -97,6 +97,14 @@ test("the chat API can answer without credentials and streams with a configured 
       headers: { "content-type": "text/event-stream" },
     });
   });
-  const streamed = await POST(request(prompt));
+  assert.match(await (await POST(request(prompt))).text(), /fresh tyres/);
+  const streamed = await POST(
+    request([
+      {
+        role: "user",
+        content: "How does high rake affect crosswind sensitivity?",
+      },
+    ]),
+  );
   assert.equal(await streamed.text(), "Fresh tyres");
 });

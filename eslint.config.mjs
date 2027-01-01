@@ -35,4 +35,9 @@ const eslintConfig = [
   },
 ];
 
+eslintConfig.push({
+  files: ["**/*.cjs"],
+  rules: { "@typescript-eslint/no-require-imports": "off" },
+});
+
 export default eslintConfig;
