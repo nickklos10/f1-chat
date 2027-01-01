@@ -1,0 +1,57 @@
+[
+  {
+    "question": "Who won the 2025 drivers’ championship?",
+    "year": 2025,
+    "checks": ["Norris", "423", "Verstappen"]
+  },
+  {
+    "question": "Compare Verstappen and Norris in 2025",
+    "year": 2025,
+    "checks": ["Norris", "423", "Verstappen", "421", "2 points"]
+  },
+  {
+    "question": "Who won the 2024 Italian Grand Prix?",
+    "year": 2024,
+    "checks": ["Leclerc", "Italian|Monza"]
+  },
+  {
+    "question": "Who won the 2024 constructors' championship?",
+    "year": 2024,
+    "checks": ["McLaren", "666", "Ferrari"]
+  },
+  {
+    "question": "How does the undercut work?",
+    "year": 2025,
+    "checks": ["pit|stop", "fresh|new", "traffic|warm"]
+  },
+  {
+    "question": "Explain DRS",
+    "year": 2025,
+    "checks": ["drag", "wing", "2026"]
+  },
+  {
+    "question": "How do race wins and championship points tell different stories for Norris and Verstappen in 2025?",
+    "year": 2025,
+    "checks": ["Norris", "Verstappen", "423", "421", "8|eight", "7|seven"]
+  },
+  {
+    "question": "I'm 1.8 seconds behind. Fresh tyres save 1.2 seconds per lap for two laps but traffic costs 0.9 seconds. With equal stops, will an undercut put me ahead? Show the maths.",
+    "year": 2025,
+    "checks": ["0[.]3", "behind|short|deficit"]
+  },
+  {
+    "question": "What could make an overcut work better than an undercut on a cold track?",
+    "year": 2025,
+    "checks": ["warm|temperature", "grip|traction", "tyre|tire"]
+  },
+  {
+    "question": "How would an engineer distinguish tyre degradation from fuel burn in a practice long run?",
+    "year": 2025,
+    "checks": [
+      "fuel",
+      "lap",
+      "degradation|wear",
+      "correct|adjust|model|compensat|account|normaliz|normalis"
+    ]
+  }
+]

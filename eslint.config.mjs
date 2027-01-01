@@ -10,6 +10,19 @@ const compat = new FlatCompat({
 });
 
 const eslintConfig = [
+  {
+    ignores: [
+      ".next/**",
+      "out/**",
+      "build/**",
+      "dist/**",
+      ".vercel/**",
+      ".turbo/**",
+      "public/**",
+      "next-env.d.ts",
+      ".pnp.js",
+    ],
+  },
   ...compat.extends("next/core-web-vitals", "next/typescript"),
   {
     rules: {
@@ -21,5 +34,10 @@ const eslintConfig = [
     },
   },
 ];
+
+eslintConfig.push({
+  files: ["**/*.cjs"],
+  rules: { "@typescript-eslint/no-require-imports": "off" },
+});
 
 export default eslintConfig;

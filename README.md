@@ -1,104 +1,109 @@
-# F1GPT - Formula 1 AI Assistant
+# F1GPT
 
-A specialized Formula 1 racing chat application built with Next.js, React, and Tailwind CSS. This project uses Retrieval Augmented Generation (RAG) to provide accurate, context-aware responses about Formula 1 racing.
+An independent Formula 1 fan app built with Next.js 15, React 19 and TypeScript. Follow a race on a second screen, compare two drivers, test an undercut, inspect a race car in 3D or ask a race engineer.
 
-## Features
+![F1GPT race car](public/hero.webp)
 
-- Modern Formula 1 themed UI with chat interface
-- Advanced RAG implementation with real-time semantic search
-- Chat session management (create, rename, delete conversations)
-- Responsive design optimized for all devices
-- Dark/light mode toggle with proper theming
-- Real-time streaming responses from OpenAI models
-- Typing indicators and animations for a polished experience
-- Vector search with AstraDB for context retrieval
-- Formula 1 specific content and knowledge tuning
+## Run locally
 
-## Tech Stack
+Use Node 22 or 24 and npm.
 
-### Frontend
-
-- **Next.js 15** with App Router and Edge Runtime
-- **React 19** with latest Hooks implementation
-- **Tailwind CSS 4** for styling
-- **TypeScript** for type safety
-- **Shadcn/UI** components for consistent design
-
-### AI & Backend
-
-- **OpenAI's AI SDK** (`@ai-sdk/openai`) for API integration
-- **Vercel AI SDK** for streaming responses
-- **LangChain** for document loading and text splitting
-- **Vector Embeddings** using OpenAI's text-embedding-3-small model
-- **AstraDB** Vector Database for efficient similarity search
-- **RAG Architecture** for contextual, accurate responses
-- **Edge Runtime** for optimal performance
-
-### Data Integration
-
-- **Web Scraping** pipeline using Puppeteer via LangChain
-- **Text Processing** with RecursiveCharacterTextSplitter
-- **Vector Search** for semantic similarity retrieval
-- **Local Storage** for persisting chat sessions
-
-## How it Works
-
-1. **Data Ingestion**: Formula 1 content is scraped from authoritative sources, chunked, and stored with embeddings in AstraDB
-2. **Query Processing**: User questions are converted to embeddings for vector search
-3. **Context Retrieval**: Semantic search in AstraDB finds the most relevant Formula 1 information
-4. **Response Generation**: OpenAI models generate responses enhanced with retrieved context
-5. **UI Integration**: Streamed responses are displayed with typing indicators and Markdown formatting
-
-## Getting Started
-
-1. Clone the repository
-2. Install dependencies:
-
-```bash
-npm install
-```
-
-3. Set up environment variables:
-
-Create a `.env` file with the following variables:
-
-```
-ASTRA_DB_NAMESPACE=your_namespace
-ASTRA_DB_COLLECTION=your_collection
-ASTRA_DB_API_ENDPOINT=your_endpoint
-ASTRA_DB_APPLICATION_TOKEN=your_token
-OPENAI_API_KEY=your_openai_key
-```
-
-4. Seed the database with Formula 1 data (optional):
-
-```bash
-npm run seed
-```
-
-5. Run the development server:
-
-```bash
+```sh
+npm ci
 npm run dev
 ```
 
-6. Open [F1GPT](https://f1-chat-lilac.vercel.app/) with your browser to see the result.
+Open [localhost:3000](http://localhost:3000). No API keys are required for the Monza timing replay, archive, guide, simulator, videos or 3D model. If you do not use the optional web scraper, you can set `PUPPETEER_SKIP_DOWNLOAD=true` during installation.
 
-## RAG Implementation Details
+## Try it
 
-The application uses a custom Retrieval Augmented Generation pipeline:
+| Page | What to try |
+| --- | --- |
+| Chat | Select 2025 and ask “Compare Norris and Verstappen”. Switch between quick answers, race engineer and beginner explanations. Use Shift+Enter for a new line. |
+| Timing | Follow two cars on the map and compare speed, throttle, braking or RPM. Scrub to 02:32, ask “Who leads?” and rewind to see how the answer changes. |
+| Strategy | Compare clean air and traffic, adjust the gap or pace, then copy the scenario link. The values live in the URL fragment. |
+| Standings | Open Head to head and select two drivers. See championship points, wins, podiums and each shared Grand Prix. |
+| Calendar | Expand a round for grid positions, gains, race times, retirement status, best laps and points. |
+| 3D Garage | Drag to orbit, scroll or pinch to zoom, select Suspension to separate the wheels, or switch on airflow. |
+| Videos | Play three original silent, captioned 12-second MP4s rendered from the same car. They also work without WebGL 2. |
 
-1. **Embeddings**: Formula 1 content is converted to vector embeddings using OpenAI's text-embedding-3-small model
-2. **Vector Storage**: Embeddings are stored in AstraDB for efficient similarity search
-3. **Context Retrieval**: User queries are embedded and used to find the most relevant content
-4. **Prompt Engineering**: Retrieved content is injected into a carefully crafted system prompt
-5. **Response Generation**: OpenAI's gpt-4o-mini model generates responses using the enriched context
+The undercut calculator estimates the chasing car’s margin after both stops. Positive means ahead. It multiplies the fresh-tyre advantage by the number of laps before the rival stops, then subtracts the initial gap, relative pit loss and traffic delay. Both cars’ common pit loss cancels out. The model assumes constant pace and excludes tyre degradation, safety cars and changes in weather.
 
-## Usage
+The car is an original Three.js concept model. Air paths illustrate the principle of airflow. They are not computed fluid dynamics. The racing artwork is AI-generated. This project has no affiliation with Formula 1 or its teams.
 
-- Type a message related to Formula 1 in the input field
-- Use suggestion buttons for quick Formula 1 topic prompts
-- Create new chat sessions using the sidebar
-- Rename or delete chat sessions as needed
-- Toggle between light and dark mode with the theme button
-- Clear the conversation with the trash button
+Search drivers and pages with Ctrl+K or ⌘K. Select a driver in Standings to inspect their points and Grand Prix finishing positions or start a comparison. The helmet artwork uses team colors and shows the selected championship rank. It is an original illustration, independent of the driver's real helmet design.
+
+## Timing and telemetry
+
+Open [Timing](http://localhost:3000/#timing) to detect a session or [Monza replay](http://localhost:3000/#timing?replay) to play only the recording. The replay covers five minutes of the 2025 Italian GP from 13:05:35 UTC. The map uses approximate car locations. A complete lap provides the circuit trace. The brake channel indicates activation. Gaps, positions, laps and car samples arrive independently. A dash means data is unavailable. The pit wall answers supported questions locally using the clock on screen. Try “Gap between NOR and VER” or “Leclerc tyre age”.
+
+Live access requires a subscription from [OpenF1](https://openf1.org/auth). Put `OPENF1_USERNAME` and `OPENF1_PASSWORD` in the server’s `.env.local` and restart Next.js. Alternatively set `OPENF1_ACCESS_TOKEN` and replace it when it expires. Keep credentials out of the browser. The provider and subscription terms apply to redistribution. Check rights before opening a feed to the public.
+
+The browser polls `/api/timing` roughly every six seconds during a session. The display buffers ten seconds and can add up to two minutes of TV delay. Network and provider latency vary. The server requires a recent telemetry sample before reporting an active feed and backs off on rate limits. Requests are shared within a single Node process. The API sends an initial 175-second window, then overlapping updates. An unchanged snapshot returns HTTP 204. Historical playback skips live polling when selected explicitly. Position, weather and race control queries request recent changes with a full reconciliation every two minutes. For multiple workers or replicas, move upstream polling and rate limiting to a shared service first.
+
+The included extract in `public/monza.json` adapts [OpenF1](https://openf1.org/) session 9912 under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The importer trims time ranges, normalizes fields and combines nine endpoints. Rebuild with `node -r ts-node/register/transpile-only src/scripts/monza.cjs`.
+
+### Free race-day options
+
+When the in-app live feed is unavailable, the Timing page links to [F1Dash](https://f1dash.net/) for separate viewing. Its [free API](https://f1dash.net/api) allows 30 requests an hour and includes track positions and race control. That is roughly one snapshot every two minutes. The [terms](https://f1dash.net/terms) restrict republication without permission.
+
+[RaceHooks](https://racehooks.io/pricing) offers live session status, track status, lap count, weather and the driver list for testing. These events could support a session summary. They lack the per-car speed, RPM, gear, braking and throttle channels needed by the telemetry view. [FastF1’s recording client](https://docs.fastf1.dev/api_reference/livetiming.html) requires an F1 TV subscription. [OpenF1](https://openf1.org/) classifies data as historical 30 minutes after a session ends. The bundled replay keeps that recording available even during a live session. Before distributing additional feeds check the provider agreement and [Formula 1 usage guidelines](https://www.formula1.com/en/information/guidelines.4EOKE9RRqevL4niTK9kWyt).
+
+## Season archive
+
+The repository includes 2024–2026 season snapshots from [Jolpica F1](https://github.com/jolpica/jolpica-f1) under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Check the [provider terms](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md) before commercial use. The importer combines driver and constructor standings with Grand Prix classification order and strips unused fields.
+
+Archive answers are historical. Season points include sprint points. Head-to-head counts use the published result order for Grands Prix in which both drivers appear, including retirements. They exclude sprints. The table shows season totals for drivers who changed teams.
+
+Expand a race in Calendar to load an entire season of compact detail rows once. The browser never queries Jolpica directly. Grid gain compares starting spot to result order. A missing grid spot or zero completed laps suppresses gain. Chat can also answer “Who set the fastest lap at Monza in 2025?” from the same data.
+
+Refresh a completed year with `node src/scripts/season.mjs 2026`. The importer respects [Jolpica rate limits](https://github.com/jolpica/jolpica-f1/blob/main/docs/rate_limits.md) with spaced calls, bounded retries and a 24-hour local cache in `.jolpica/`. Use `--refresh` to bypass the cache. An extended Retry-After stops the import. Rebuild the app after a refresh. For another year, import its generated JSON in `src/lib/seasons.ts` and review the date ranges in the guide. Run the tests after refreshing.
+
+## Optional AI
+
+Supported comparisons, podiums, championship questions and short definitions use the guide first, even with a model enabled. Set `OPENAI_API_KEY` in `.env.local` to stream other answers. The default model is `gpt-4o-mini`. Check the [OpenAI deprecation schedule](https://developers.openai.com/api/docs/deprecations) and use `OPENAI_CHAT_MODEL` for another compatible model before retirement. For example, `gpt-5.4-mini` uses the newer completion limit and supports reasoning effort set to none. Without a key, or when the provider fails before the first chunk, the API returns a labeled built-in guide for supported questions. The guide uses keyword matching and the season archive. It cannot answer arbitrary follow-ups.
+
+For optional semantic retrieval, configure `ASTRA_DB_NAMESPACE`, `ASTRA_DB_COLLECTION`, `ASTRA_DB_API_ENDPOINT` and `ASTRA_DB_APPLICATION_TOKEN` alongside the OpenAI key. The collection should contain text and 1,536-dimensional vectors from text-embedding-3-small. The existing `npm run seed` script reads environment variables or `.env`, creates a new collection and uses billable embeddings. Review its URLs, site permissions and costs before running.
+
+Chat history is stored in the browser. Questions are posted to the app server. With OpenAI enabled, model requests include up to 12 recent messages within 4,800 characters and selected archive context. Optional Astra retrieval uses an embedding of the latest question. Voice input depends on browser speech recognition and may use the browser vendor’s service. Configure rate limits and spending controls before exposing a keyed endpoint publicly.
+
+## Chat cost and quality benchmark
+
+Run `npm run bench` for a free routing check. It skips paid calls, even when keys exist. To compare the same F1 questions against OpenAI and Claude APIs, add `OPENAI_API_KEY` and `ANTHROPIC_API_KEY` to `.env.local` and run the following only if you intend to pay for inference.
+
+```sh
+npm run bench -- --paid --cases bench/questions.json
+```
+
+Each case makes two baseline calls and at most one candidate chat call, plus optional candidate retrieval. All models receive the same question, system instructions, archive context and answer budget. F1GPT uses the app router and may answer without a model. Edit the case file or supply your own array of questions with an archive year, required case-insensitive regex patterns in `checks`, optional `forbid` patterns and optional `mode`. Use a representative sample of real questions free of personal data. Paid mode sends every question to both providers.
+
+### Trials, caching and review
+
+- Use `--trials 3` to repeat each question three times. This triples the maximum call count. The harness rotates provider order, records a hash of the cases, and reports whether every trial passed for each case. A missing trial yields null. Try `--cases bench/challenge.json` separately for false premises, stale data, exact timing and arithmetic. Keep a separate representative holdout before tuning.
+- Stable instructions and season data come before changing instructions and messages. OpenAI prompt caching is automatic on eligible requests. `--claude-cache` opts into five-minute ephemeral caching for the Claude system block. Providers can skip short prompts. No padding, shared answer cache or cross-user chat history is used.
+- The report counts local answers separately. The cache read fraction divides all cached input tokens by total model input. Net cache savings compare billed reads and writes with processing the same inputs at their ordinary price. A cold write can make this negative. Latency percentiles measure complete model requests, excluding guide answers.
+- A paid run writes a unique `bench-results-<id>.json` and a separate shuffled `bench-review-<id>.json`. Review only the latter. Record A, B, tie or neither in each preference field. Check facts, numbers, relevance, clarity and appropriate uncertainty. Run `npm run bench:review -- bench-review-<id>.json` to score the pairs locally. Keep answer text and IDs intact. Unreviewed or unavailable pairs count as pending.
+- The approach follows [OpenAI evaluation best practices](https://developers.openai.com/api/docs/guides/evaluation-best-practices), [Anthropic on trials and graders](https://www.anthropic.com/research/demystifying-evals-for-ai-agents), and prompt caching guidance from [OpenAI](https://developers.openai.com/api/docs/guides/prompt-caching) and [Anthropic](https://platform.claude.com/docs/en/build-with-claude/prompt-caching).
+
+The ignored `bench-results.json` includes answers, elapsed time, API-reported usage, estimated USD and check failures per case. Each ratio divides total candidate cost by one baseline’s total. A ratio of 0.10 meets the price target on that workload. Missing calls or usage prevent a complete comparison. Check the answers side by side for factual accuracy, reasoning, relevance and clarity before making a quality claim. Regex checks alone can miss false claims.
+
+Default assumptions in USD per million tokens follow. Verify prices against [OpenAI](https://openai.com/api/pricing/) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) before drawing conclusions.
+
+| Model variable | Default | Rate prefix | Input | Cached input | Output |
+| --- | --- | --- | ---: | ---: | ---: |
+| OPENAI_CHAT_MODEL | gpt-4o-mini | F1 | 0.15 | 0.075 | 0.60 |
+| OPENAI_BASE_MODEL | gpt-5.4 | OPENAI_BASE | 2.50 | 0.25 | 15 |
+| CLAUDE_BASE_MODEL | claude-sonnet-4-6 | CLAUDE_BASE | 3 | 0.30 | 15 |
+
+For a custom model supply all three prices using its rate prefix plus `_INPUT_USD`, `_CACHED_USD` and `_OUTPUT_USD`. The five-minute Claude write rate defaults to `CLAUDE_BASE_WRITE_USD=3.75`. Supply this rate too when changing the Claude model. Embeddings default to `EMBEDDING_INPUT_USD=0.02`. Estimates exclude hosting, databases, data subscriptions and consumer chat plans. Choose models compatible with Chat Completions or Claude Messages. GPT-5.2 and later GPT-5.x models use max_completion_tokens and reasoning effort none. Other legacy Chat Completions models use temperature 0.2 and max_tokens.
+
+## Checks
+
+```sh
+npm test
+npm run lint
+npm run build
+npm start
+```
+
+The tests use Node’s test runner and simulated OpenAI, Anthropic and live OpenF1 responses. They do not require paid services.

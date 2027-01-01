@@ -1,205 +1,176 @@
-"use client";
-
-import { useState, useEffect, createContext, useContext } from "react";
+import { useEffect, useRef, useState } from "react";
 import { nanoid } from "nanoid";
-import { Message } from "@/components/ui/chat-message";
+import { toast } from "sonner";
 
-export interface ChatSession {
+type Turn = {
+  id: string;
+  role: "user" | "assistant";
+  content: string;
+  source?: string;
+};
+type Session = {
   id: string;
   name: string;
-  createdAt: Date;
-  messages: Message[];
+  messages: Turn[];
+  createdAt: string;
+};
+function empty(): Session {
+  return {
+    id: nanoid(),
+    name: "New Chat",
+    messages: [],
+    createdAt: new Date().toISOString(),
+  };
 }
-
-interface ChatSessionsContext {
-  sessions: ChatSession[];
-  currentSessionId: string;
-  currentSession: ChatSession | null;
-  createSession: (name?: string) => string;
-  renameSession: (id: string, name: string) => void;
-  deleteSession: (id: string) => void;
-  setCurrentSessionId: (id: string) => void;
-  updateSessionMessages: (id: string, messages: Message[]) => void;
-  clearAllSessions: () => void;
-}
-
-const ChatSessionsContext = createContext<ChatSessionsContext | undefined>(
-  undefined
-);
-
-// Add version to localStorage to handle migrations
-const STORAGE_VERSION = "1.0";
-
-export function ChatSessionsProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  const [sessions, setSessions] = useState<ChatSession[]>([]);
-  const [currentSessionId, setCurrentSessionId] = useState<string>("");
-
-  function createDefaultSession() {
-    const id = nanoid();
-    setSessions([
-      {
-        id,
-        name: "New Chat",
-        createdAt: new Date(),
-        messages: [],
-      },
-    ]);
-    setCurrentSessionId(id);
-    return id;
-  }
-
-  // Clear all sessions data from localStorage
-  function clearAllSessions() {
-    localStorage.removeItem("chatSessions");
-    localStorage.removeItem("chatSessionsVersion");
-    createDefaultSession();
-  }
-
-  // Initialize with a default session or load from localStorage
-  useEffect(() => {
-    // Check storage version to handle migrations
-    const storedVersion = localStorage.getItem("chatSessionsVersion");
-
-    // If version mismatch or not set, clear data and set version
-    if (storedVersion !== STORAGE_VERSION) {
-      clearAllSessions();
-      localStorage.setItem("chatSessionsVersion", STORAGE_VERSION);
-      return;
-    }
-
-    const savedSessions = localStorage.getItem("chatSessions");
-
-    if (savedSessions) {
-      try {
-        const parsed = JSON.parse(savedSessions);
-        // Convert date strings back to Date objects and ensure message createdAt is also Date objects
-        const sessionsWithDates = parsed.map(
-          (
-            session: Omit<ChatSession, "createdAt" | "messages"> & {
-              createdAt: string;
-              messages: Array<
-                Omit<Message, "createdAt"> & { createdAt?: string }
-              >;
-            }
-          ) => ({
-            ...session,
-            createdAt: new Date(session.createdAt),
-            messages: session.messages.map((msg) => ({
-              ...msg,
-              createdAt: msg.createdAt ? new Date(msg.createdAt) : undefined,
-            })),
-          })
-        );
-        setSessions(sessionsWithDates);
-      } catch (e) {
-        console.error("Failed to parse saved sessions", e);
-        clearAllSessions();
-      }
-    } else {
-      createDefaultSession();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Save sessions to localStorage whenever they change
-  useEffect(() => {
-    if (sessions.length > 0) {
-      localStorage.setItem("chatSessions", JSON.stringify(sessions));
-    }
-  }, [sessions]);
-
-  // If we don't have a current session but have sessions, set the first one as current
-  useEffect(() => {
-    if (!currentSessionId && sessions.length > 0) {
-      setCurrentSessionId(sessions[0].id);
-    }
-  }, [sessions, currentSessionId]);
-
-  function createSession(name?: string) {
-    const id = nanoid();
-    const newSession = {
-      id,
-      name: name || `New Chat ${sessions.length + 1}`,
-      createdAt: new Date(),
-      messages: [],
-    };
-
-    setSessions((prev) => [...prev, newSession]);
-    setCurrentSessionId(id);
-    return id;
-  }
-
-  function renameSession(id: string, name: string) {
-    setSessions((prev) =>
-      prev.map((session) =>
-        session.id === id ? { ...session, name } : session
-      )
-    );
-  }
-
-  function deleteSession(id: string) {
-    setSessions((prev) => prev.filter((session) => session.id !== id));
-
-    // If we deleted the current session, switch to another one
-    if (id === currentSessionId && sessions.length > 1) {
-      const remainingSessions = sessions.filter((session) => session.id !== id);
-      setCurrentSessionId(remainingSessions[0].id);
-    }
-
-    // If we've deleted all sessions, create a new default one
-    if (sessions.length === 1 && sessions[0].id === id) {
-      createDefaultSession();
-    }
-  }
-
-  function updateSessionMessages(id: string, messages: Message[]) {
-    // Ensure all messages have a createdAt property as Date
-    const messagesWithDates = messages.map((msg) => ({
-      ...msg,
-      createdAt: msg.createdAt || new Date(),
-    }));
-
-    setSessions((prev) =>
-      prev.map((session) =>
-        session.id === id
-          ? { ...session, messages: messagesWithDates }
-          : session
-      )
-    );
-  }
-
-  const currentSession =
-    sessions.find((session) => session.id === currentSessionId) || null;
-
-  return (
-    <ChatSessionsContext.Provider
-      value={{
-        sessions,
-        currentSessionId,
-        currentSession,
-        createSession,
-        renameSession,
-        deleteSession,
-        setCurrentSessionId,
-        updateSessionMessages,
-        clearAllSessions,
-      }}
-    >
-      {children}
-    </ChatSessionsContext.Provider>
-  );
-}
-
 export function useChatSessions() {
-  const context = useContext(ChatSessionsContext);
-  if (context === undefined) {
-    throw new Error(
-      "useChatSessions must be used within a ChatSessionsProvider"
+  const [sessions, setSessions] = useState<Session[]>([]);
+  const [active, setActive] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const request = useRef<AbortController | null>(null);
+  const current = sessions.find((s) => s.id === active);
+  const storage = useRef(true);
+  useEffect(() => {
+    try {
+      const saved: Session[] = JSON.parse(
+        localStorage.getItem("chatSessions") || "[]",
+      );
+      if (
+        !Array.isArray(saved) ||
+        saved.some(
+          (s) => typeof s.name !== "string" || !Array.isArray(s.messages),
+        )
+      )
+        throw Error();
+      if (saved.length) {
+        setSessions(saved);
+        setActive(
+          saved.find((s) => s.id === localStorage.getItem("activeChat"))?.id ||
+            saved[0].id,
+        );
+        return;
+      }
+    } catch {
+      storage.current = false;
+      toast.error(
+        "Could not read chat history. Changes will stay in this tab.",
+      );
+    }
+    const first = empty();
+    setSessions([first]);
+    setActive(first.id);
+  }, []);
+  useEffect(() => {
+    if (!sessions.length || loading || !storage.current) return;
+    try {
+      localStorage.setItem("chatSessions", JSON.stringify(sessions));
+      localStorage.setItem("activeChat", active);
+      localStorage.setItem("chatSessionsVersion", "1.0");
+    } catch {
+      toast.error("Chat storage is full or unavailable.");
+    }
+  }, [sessions, active, loading]);
+  function patch(id: string, change: Partial<Session>) {
+    setSessions((list) =>
+      list.map((s) => (s.id === id ? { ...s, ...change } : s)),
     );
   }
-  return context;
+  function stop() {
+    request.current?.abort();
+    request.current = null;
+    setLoading(false);
+    setError("");
+  }
+  function select(id: string) {
+    stop();
+    setActive(id);
+  }
+  function create() {
+    const blank = sessions.find((s) => !s.messages.length);
+    if (blank) return select(blank.id);
+    const fresh = empty();
+    setSessions((list) => [fresh, ...list]);
+    select(fresh.id);
+  }
+  function remove(id: string) {
+    const rest = sessions.filter((s) => s.id !== id);
+    if (!rest.length) rest.push(empty());
+    setSessions(rest);
+    if (active === id) select(rest[0].id);
+  }
+  async function ask(text: string, year: number, mode: string, retry = false) {
+    const content = text.trim();
+    if (!content || !current || request.current) return;
+    const user: Turn = { id: nanoid(), role: "user", content };
+    const turns = retry
+      ? current.messages.slice(
+          0,
+          current.messages.findLastIndex((m) => m.role === "user") + 1,
+        )
+      : [...current.messages, user];
+    const controller = new AbortController();
+    request.current = controller;
+    setLoading(true);
+    setError("");
+    patch(active, {
+      messages: turns,
+      ...(!current.messages.length && /^New Chat( \d+)?$/.test(current.name)
+        ? { name: content.slice(0, 62) }
+        : {}),
+    });
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        signal: controller.signal,
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: turns
+            .slice(-12)
+            .map(({ role, content }) => ({ role, content })),
+          year,
+          mode,
+        }),
+      });
+      if (!response.ok || !response.body) throw Error();
+      const stream = response.body
+        .pipeThrough(new TextDecoderStream())
+        .getReader();
+      const answer: Turn = {
+        id: nanoid(),
+        role: "assistant",
+        content: "",
+        source: response.headers.get("X-Source"),
+      };
+      while (true) {
+        const { done, value } = await stream.read();
+        if (controller.signal.aborted) return;
+        if (done) break;
+        answer.content += value;
+        patch(active, { messages: [...turns, { ...answer }] });
+      }
+      if (!answer.content) throw Error();
+    } catch {
+      if (!controller.signal.aborted)
+        setError(
+          "Couldn’t complete the answer. Check your connection and retry.",
+        );
+    } finally {
+      if (request.current === controller) {
+        setLoading(false);
+        request.current = null;
+      }
+    }
+  }
+  return {
+    sessions,
+    current,
+    loading,
+    error,
+    ask,
+    stop,
+    select,
+    patch,
+    remove,
+    create,
+  };
 }
