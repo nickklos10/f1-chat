@@ -93,6 +93,12 @@ test("paid mode uses the streaming production path and identical questions for b
       });
     }
     prompts.f1.push(q);
+    assert.equal(body.model, "gpt-6-luna");
+    assert.equal(body.reasoning_effort, "none");
+    assert.equal(body.store, false);
+    assert.ok(body.max_completion_tokens > 0);
+    assert.equal(body.max_tokens, undefined);
+    assert.equal(body.temperature, undefined);
     const events = [
       {
         choices: [

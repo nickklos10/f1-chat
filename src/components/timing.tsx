@@ -27,6 +27,7 @@ import {
 import { trackProjection } from "@/lib/timing/track";
 import { timingAnswer } from "@/lib/timing/engineer";
 import "./timing.css";
+import { Simulation } from "./simulation";
 import { SessionView, Sources, recordedSession } from "./session-board";
 
 type Clock = ReturnType<typeof useTiming>;
@@ -612,6 +613,13 @@ function Board({ clock: c }: { clock: Clock }) {
   );
 }
 export default function Timing() {
+  return location.hash === "#timing?simulation" ? (
+    <Simulation />
+  ) : (
+    <RaceTiming />
+  );
+}
+function RaceTiming() {
   const clock = useTiming();
   const [overview, setOverview] = useState(() =>
     location.hash.includes("?replay&overview"),
@@ -638,6 +646,9 @@ export default function Timing() {
           </button>
         </div>
       </div>
+      <a className="simulation-link" href="#timing?simulation">
+        Canada 2026 · Replay the opening laps with F1GPT →
+      </a>
       {!isLive && feed && (
         <button
           className="snapshot-toggle"

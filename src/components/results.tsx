@@ -1,6 +1,7 @@
+import { schedule, raceStatus, raceSentence } from "@/lib/calendar";
 import { Rankings, teamColor } from "./rankings";
 import { Classification } from "./classification";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ChevronDown, ArrowUpRight } from "lucide-react";
 import { SeasonSelect } from "./pit-chat";
 import { type Season, podiums, raceDate } from "@/lib/seasons";
@@ -15,6 +16,27 @@ type Props = {
 export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
   const { year, races, drivers } = season;
   const [expanded, setExpanded] = useState<number[]>([]);
+  const [showSchedule, setSchedule] = useState(calendar);
+  const [current, setCurrent] = useState(schedule);
+  useEffect(() => {
+    if (!showSchedule) return;
+    const controller = new AbortController();
+    async function refresh() {
+      try {
+        const res = await fetch("/api/calendar", { signal: controller.signal });
+        if (res.ok) setCurrent(await res.json());
+      } catch {
+        /* Keep the dated schedule offline. */
+      }
+    }
+    refresh();
+    const timer = setInterval(refresh, 300000);
+    return () => {
+      clearInterval(timer);
+      controller.abort();
+    };
+  }, [showSchedule]);
+  const rounds = showSchedule ? current.races : races;
   const [view, setView] = useState("Drivers");
   const [pair, setPair] = useState([drivers[0], drivers[1]]);
   const [left, right] = pair;
@@ -31,61 +53,92 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
     <section className="wrap section">
       <div className="eyebrow">
         <i />
-        {year} season · {races.length} rounds
+        {showSchedule ? schedule.year : year} season · {rounds.length} rounds
       </div>
       <div className="row">
         <h1>{calendar ? "Calendar" : "Standings"}</h1>
-        <SeasonSelect year={year} onYear={onYear} />
+        {!showSchedule && <SeasonSelect year={year} onYear={onYear} />}
       </div>
       {calendar ? (
-        <div className="panel races">
-          {races.map((r, i) => (
-            <details
-              key={r.name}
-              onToggle={(event) => {
-                const open = event.currentTarget.open;
-                setExpanded((old) =>
-                  open
-                    ? [...old.filter((n) => n !== i), i]
-                    : old.filter((n) => n !== i),
-                );
-              }}
+        <>
+          <div className="tabs">
+            <button
+              aria-pressed={showSchedule}
+              onClick={() => setSchedule(true)}
             >
-              <summary>
-                <span className="round">{String(i + 1).padStart(2, "0")}</span>
-                <span>
-                  {r.name}
-                  <small>{r.circuit}</small>
-                </span>
-                <time>{raceDate(r.date)}</time>
-                <ChevronDown size={17} />
-              </summary>
-              {expanded.includes(i) && (
-                <Classification
-                  year={year}
-                  round={i + 1}
-                  drivers={drivers}
-                  order={r.results}
-                />
-              )}
-              <button
-                className="action pill"
-                onClick={() =>
-                  ask(
-                    "Who finished on the podium at the " +
-                      year +
-                      " " +
-                      r.name +
-                      "?",
-                  )
-                }
+              {schedule.year} schedule
+            </button>
+            <button
+              aria-pressed={!showSchedule}
+              onClick={() => setSchedule(false)}
+            >
+              {year} results
+            </button>
+          </div>
+          <div className="panel races">
+            {rounds.map((r, i) => (
+              <details
+                key={r.date}
+                onToggle={(event) => {
+                  const open = event.currentTarget.open;
+                  setExpanded((old) =>
+                    open
+                      ? [...old.filter((n) => n !== i), i]
+                      : old.filter((n) => n !== i),
+                  );
+                }}
               >
-                Ask F1GPT
-                <ArrowUpRight size={16} />
-              </button>
-            </details>
-          ))}
-        </div>
+                <summary>
+                  <span className="round">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <span>
+                    {r.name}
+                    <small>{r.circuit}</small>
+                  </span>
+                  <time dateTime={r.date}>
+                    {raceDate(r.date)}
+                    <span className="race-status" data-status={raceStatus(r)}>
+                      {raceStatus(r)}
+                    </span>
+                  </time>
+                  <ChevronDown size={17} />
+                </summary>
+                <p className="race-note">{raceSentence(r)}</p>
+                {!showSchedule && year === 2026 && r.country === "Canada" && (
+                  <a className="race-link" href="#timing?simulation">
+                    Replay the opening laps →
+                  </a>
+                )}
+                {!showSchedule && expanded.includes(i) && (
+                  <Classification
+                    year={year}
+                    round={i + 1}
+                    drivers={drivers}
+                    order={races[i].results}
+                  />
+                )}
+                {!showSchedule && (
+                  <button
+                    className="action pill"
+                    onClick={() =>
+                      ask(
+                        "Who finished on the podium at the " +
+                          year +
+                          " " +
+                          r.name +
+                          "?",
+                      )
+                    }
+                  >
+                    Ask F1GPT
+                    <ArrowUpRight size={16} />
+                  </button>
+                )}
+              </details>
+            ))}
+          </div>
+        </>
       ) : (
         <>
           <div className="tabs">
@@ -212,7 +265,7 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
                               .join(" ")}
                           />
                           {coords.map(({ x, pos, r }) => (
-                            <g key={r.name}>
+                            <g key={r.date}>
                               <circle cx={x} cy={12 + 8 * pos} r="4">
                                 <title>
                                   {d.name} · {r.name} · P{pos}
@@ -248,7 +301,7 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
                   </thead>
                   <tbody>
                     {shared.map((r) => (
-                      <tr key={r.name}>
+                      <tr key={r.date}>
                         <td>
                           <span className="round">R{races.indexOf(r) + 1}</span>{" "}
                           {r.name.replace(" Grand Prix", "")}
@@ -290,16 +343,22 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
           )}
         </>
       )}
-      <p className="muted source">
-        {races.length} rounds ·{" "}
-        <a
-          href={"https://api.jolpi.ca/ergast/f1/" + year + "/"}
-          target="_blank"
-          rel="noreferrer"
-        >
-          Jolpica F1 <ArrowUpRight aria-hidden size={15} />
-        </a>
-      </p>
+      {showSchedule ? (
+        <p className="muted source">
+          RaceHooks · Schedule as of {raceDate(current.asOf)} · Times in UTC
+        </p>
+      ) : (
+        <p className="muted source">
+          {races.length} rounds ·{" "}
+          <a
+            href={"https://api.jolpi.ca/ergast/f1/" + year + "/"}
+            target="_blank"
+            rel="noreferrer"
+          >
+            Jolpica F1 <ArrowUpRight aria-hidden size={15} />
+          </a>
+        </p>
+      )}
     </section>
   );
 }

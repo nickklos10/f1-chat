@@ -104,10 +104,12 @@ export function SessionView({
   board: b,
   now,
   recorded = false,
+  replay,
 }: {
   board: SessionBoard;
   now: number;
   recorded?: boolean;
+  replay?: React.ReactNode;
 }) {
   const [picked, setPicked] = useState<number>();
   const map = useRef<HTMLElement>(null);
@@ -158,7 +160,11 @@ export function SessionView({
             "Session overview"}
         </h1>
         <span>
-          {[b.kind, b.segment, recorded ? utc(now) : b.status]
+          {[
+            b.kind,
+            b.segment,
+            replay ? "Recorded" : recorded ? utc(now) : b.status,
+          ]
             .filter(Boolean)
             .join(" · ")}
         </span>
@@ -169,6 +175,7 @@ export function SessionView({
           </b>
         )}
       </div>
+      {replay}
       <div className="session-banner" role="status">
         <strong style={{ color }}>
           <Flag size={17} />
@@ -196,7 +203,11 @@ export function SessionView({
               <div className="instrument-head">
                 <h2>Car locations</h2>
                 <small>
-                  {recorded ? "Recorded" : "Fetched " + utc(b.dashAt)}
+                  {replay
+                    ? "Estimated"
+                    : recorded
+                      ? "Recorded"
+                      : "Fetched " + utc(b.dashAt)}
                 </small>
               </div>
               <svg

@@ -45,3 +45,4 @@ next-env.d.ts
 /bench-results-*.json
 /bench-review-*.json
 /.jolpica/
+/.racehooks/

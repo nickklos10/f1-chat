@@ -7,11 +7,15 @@ import type { LiveResponse } from "./feed";
 const worker = globalThis as typeof globalThis & {
   f1Timing?: { full: TimingProvider; free: FreeProvider };
 };
-export async function readTiming(): Promise<LiveResponse> {
-  const { full, free } = (worker.f1Timing ??= {
+function providers() {
+  return (worker.f1Timing ??= {
     full: new TimingProvider(),
     free: new FreeProvider(),
   });
+}
+export const readCalendar = () => providers().free.calendar();
+export async function readTiming(): Promise<LiveResponse> {
+  const { full, free } = providers();
   const result = await full.read();
   if (result.state === "active") return result;
   const board = await free.read();

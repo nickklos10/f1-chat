@@ -68,7 +68,18 @@ These answers run locally without model or embedding calls. Missing fields, idle
 
 Run `npm run bench -- --cases bench/timing.json --trials 2` for repeatable checks against synthetic snapshots. No live APIs are contacted by the benchmark. In optional paid mode both baselines receive the same synthetic snapshot. The chat API ignores client-supplied timing fixtures.
 
-## Season archive
+## Test the pit wall on a RaceHooks recording
+
+1. Set the server-side RaceHooks credentials above, then run `npm run replay:import` with Node 22 or newer. This prepares the Canada 2026 demo if needed and reads the visual SSE stream. It does not register or deliver webhooks. Keep request URLs out of logs because the playback host requires a short-lived token in its query string.
+2. Start or restart the app. Open [Canada replay](http://localhost:3000/#timing?simulation), press play and ask “Who leads?” or “What did race control say?” Seek back to the start and ask again. Each answer is tied to the displayed time. Playback works offline from the provider after import.
+3. Run `npm run replay:check` with the app on localhost (default port 3000, configurable with `PORT`). It compares both HTTP routes with the imported events at each lap change and after rewinding. This exercises the production timing router and local answers. No model, embedding or live provider call is needed.
+
+The importer stores selected fields in the ignored server file `.racehooks/canada.json`. Run it before building on each deployment or mount the recording privately at runtime. The replay has no effect on live timing or other viewers. The stream may end early. The UI labels the actual last captured lap, and a shorter import cannot overwrite a longer recording. The top three come from timing updates. Locations are estimates. Use Monza for recorded speed, throttle and brake data.
+
+## Calendar and season archive
+
+Calendar opens on the RaceHooks schedule and links to previous seasons’ results. Dates use UTC. Race status comes from the race session or a confirmed classification. A past date alone stays unconfirmed. With RaceHooks credentials, the server shares calendar refreshes across viewers, normally hourly and every five minutes within six hours of a race start. It retains the dated snapshot if a refresh fails. Run `npm run calendar:sync` and rebuild to update the bundled schedule for the current year. Try “When is the next race?” and “When was the 2026 Canadian Grand Prix?” in chat.
+
 
 The repository includes 2024–2026 season snapshots from [Jolpica F1](https://github.com/jolpica/jolpica-f1) under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Check the [provider terms](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md) before commercial use. The importer combines driver and constructor standings with Grand Prix classification order and strips unused fields.
 
@@ -80,7 +91,7 @@ Refresh a completed year with `node src/scripts/season.mjs 2026`. The importer r
 
 ## Optional AI
 
-Supported comparisons, podiums, championship questions and short definitions use the guide first, even with a model enabled. Set `OPENAI_API_KEY` in `.env.local` to stream other answers. The default model is `gpt-4o-mini`. Check the [OpenAI deprecation schedule](https://developers.openai.com/api/docs/deprecations) and use `OPENAI_CHAT_MODEL` for another compatible model before retirement. For example, `gpt-5.4-mini` uses the newer completion limit and supports reasoning effort set to none. Without a key, or when the provider fails before the first chunk, the API returns a labeled built-in guide for supported questions. The guide uses keyword matching and the season archive. It cannot answer arbitrary follow-ups.
+Supported comparisons, podiums, championship questions and short definitions use the guide first, even with a model enabled. Set `OPENAI_API_KEY` in `.env.local` to stream other answers. The default model is [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna) (`gpt-6-luna`). Set `OPENAI_CHAT_MODEL` to override it. Without a key, or when the provider fails before the first chunk, the API returns a labeled built-in guide for supported questions. The guide uses keyword matching and the season archive. It cannot answer arbitrary follow-ups.
 
 For optional semantic retrieval, configure `ASTRA_DB_NAMESPACE`, `ASTRA_DB_COLLECTION`, `ASTRA_DB_API_ENDPOINT` and `ASTRA_DB_APPLICATION_TOKEN` alongside the OpenAI key. The collection should contain text and 1,536-dimensional vectors from text-embedding-3-small. The existing `npm run seed` script reads environment variables or `.env`, creates a new collection and uses billable embeddings. Review its URLs, site permissions and costs before running.
 
@@ -106,15 +117,15 @@ Each case makes two baseline calls and at most one candidate chat call, plus opt
 
 The ignored `bench-results.json` includes answers, elapsed time, API-reported usage, estimated USD and check failures per case. Each ratio divides total candidate cost by one baseline’s total. A ratio of 0.10 meets the price target on that workload. Missing calls or usage prevent a complete comparison. Check the answers side by side for factual accuracy, reasoning, relevance and clarity before making a quality claim. Regex checks alone can miss false claims.
 
-Default assumptions in USD per million tokens follow. Verify prices against [OpenAI](https://openai.com/api/pricing/) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) before drawing conclusions.
+Default assumptions in USD per million tokens follow. Verify prices against [OpenAI](https://developers.openai.com/api/docs/pricing) and [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) before drawing conclusions.
 
 | Model variable | Default | Rate prefix | Input | Cached input | Output |
 | --- | --- | --- | ---: | ---: | ---: |
-| OPENAI_CHAT_MODEL | gpt-4o-mini | F1 | 0.15 | 0.075 | 0.60 |
+| OPENAI_CHAT_MODEL | gpt-6-luna | F1 | 0.10 | 0.01 | 0.50 |
 | OPENAI_BASE_MODEL | gpt-5.4 | OPENAI_BASE | 2.50 | 0.25 | 15 |
 | CLAUDE_BASE_MODEL | claude-sonnet-4-6 | CLAUDE_BASE | 3 | 0.30 | 15 |
 
-For a custom model supply all three prices using its rate prefix plus `_INPUT_USD`, `_CACHED_USD` and `_OUTPUT_USD`. The five-minute Claude write rate defaults to `CLAUDE_BASE_WRITE_USD=3.75`. Supply this rate too when changing the Claude model. Embeddings default to `EMBEDDING_INPUT_USD=0.02`. Estimates exclude hosting, databases, data subscriptions and consumer chat plans. Choose models compatible with Chat Completions or Claude Messages. GPT-5.2 and later GPT-5.x models use max_completion_tokens and reasoning effort none. Other legacy Chat Completions models use temperature 0.2 and max_tokens.
+For a custom model supply all three prices using its rate prefix plus `_INPUT_USD`, `_CACHED_USD` and `_OUTPUT_USD`. The five-minute Claude write rate defaults to `CLAUDE_BASE_WRITE_USD=3.75`. Supply this rate too when changing the Claude model. Embeddings default to `EMBEDDING_INPUT_USD=0.02`. Estimates exclude hosting, databases, data subscriptions and consumer chat plans. Choose models compatible with Chat Completions or Claude Messages. GPT-6 Luna and GPT-5.2 through GPT-5.9 use max_completion_tokens and reasoning effort none. Other legacy Chat Completions models use temperature 0.2 and max_tokens.
 
 ## Checks
 

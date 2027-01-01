@@ -107,10 +107,9 @@ function roster(value: any, frozen = false) {
         (!Array.isArray(value) ? key : undefined),
     );
     if (!number || rows.some((row) => row.number === number)) continue;
-    const color = word(d.teamColour ?? d.teamColor ?? d.color)?.replace(
-      /^#/,
-      "",
-    );
+    const color = word(
+      d.TeamColour ?? d.teamColour ?? d.teamColor ?? d.color,
+    )?.replace(/^#/, "");
     rows.push({
       number,
       code: word(d.tla ?? d.code ?? d.Tla)?.slice(0, 3),
@@ -283,4 +282,30 @@ export function combine(h: Snapshot = {}, d: Snapshot = {}): Snapshot {
       })
       .slice(0, 12),
   };
+}
+
+// RaceHooks sends partial rosters and may send zero when a lap total is unchanged.
+export function mergeSnapshot(previous: Snapshot, patch: Snapshot): Snapshot {
+  const defined = (row: object) =>
+    Object.fromEntries(Object.entries(row).filter(([, v]) => v != null));
+  const result: Snapshot = { ...previous, ...defined(patch) };
+  if (previous.total && !patch.total) result.total = previous.total;
+  if (patch.drivers) {
+    const drivers = new Map(previous.drivers?.map((d) => [d.number, d]));
+    for (const d of patch.drivers)
+      drivers.set(d.number, {
+        number: d.number,
+        ...drivers.get(d.number),
+        ...defined(d),
+      });
+    result.drivers = [...drivers.values()];
+  }
+  if (patch.messages) result.messages = combine(previous, patch).messages;
+  return result;
+}
+
+export function elapsed(ms: number) {
+  return [Math.floor(ms / 60000), Math.floor(ms / 1000) % 60]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
 }

@@ -1,3 +1,4 @@
+import { raceStatus } from "./calendar";
 import { podiums, raceDate, seasons } from "./seasons";
 
 const lessons: [RegExp, string, string][] = [
@@ -199,6 +200,8 @@ export function guide(question: string, year: number, mode: string) {
       race.name +
       " · " +
       raceDate(race.date) +
+      " · " +
+      raceStatus(race) +
       "**\n\n" +
       race.circuit +
       "\n\n" +
@@ -210,7 +213,9 @@ export function guide(question: string, year: number, mode: string) {
     return (
       title +
       "\n\n" +
-      races.map((r) => raceDate(r.date) + " · " + r.name).join("  \n") +
+      races
+        .map((r) => raceDate(r.date) + " · " + r.name + " · " + raceStatus(r))
+        .join("  \n") +
       ref
     );
   const team = constructors.find((c) =>

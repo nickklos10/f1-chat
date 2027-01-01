@@ -1,0 +1,198 @@
+{
+  "year": 2027,
+  "asOf": "2027-01-01",
+  "races": [
+    {
+      "name": "Bahrain Grand Prix",
+      "circuit": "Bahrain International Circuit",
+      "city": "Sakhir",
+      "country": "Bahrain",
+      "date": "2027-03-14T15:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Saudi Arabian Grand Prix",
+      "circuit": "Jeddah Corniche Circuit",
+      "city": "Jeddah",
+      "country": "Saudi Arabia",
+      "date": "2027-03-21T18:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Australian Grand Prix",
+      "circuit": "Albert Park Circuit",
+      "city": "Melbourne",
+      "country": "Australia",
+      "date": "2027-04-04T05:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Japanese Grand Prix",
+      "circuit": "Suzuka International Racing Course",
+      "city": "Suzuka",
+      "country": "Japan",
+      "date": "2027-04-11T06:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Chinese Grand Prix",
+      "circuit": "Shanghai International Circuit",
+      "city": "Shanghai",
+      "country": "China",
+      "date": "2027-04-18T07:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Miami Grand Prix",
+      "circuit": "Miami International Autodrome",
+      "city": "Miami",
+      "country": "United States",
+      "date": "2027-05-02T20:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Canadian Grand Prix",
+      "circuit": "Circuit Gilles Villeneuve",
+      "city": "Montreal",
+      "country": "Canada",
+      "date": "2027-05-23T19:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Monaco Grand Prix",
+      "circuit": "Circuit de Monaco",
+      "city": "Monte Carlo",
+      "country": "Monaco",
+      "date": "2027-06-06T13:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Portuguese Grand Prix",
+      "circuit": "Portimao",
+      "city": "Portimao",
+      "country": "Portimao",
+      "date": "2027-06-20T14:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "British Grand Prix",
+      "circuit": "Silverstone Circuit",
+      "city": "Silverstone",
+      "country": "Great Britain",
+      "date": "2027-07-04T14:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Austrian Grand Prix",
+      "circuit": "Red Bull Ring",
+      "city": "Spielberg",
+      "country": "Austria",
+      "date": "2027-07-11T13:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Belgian Grand Prix",
+      "circuit": "Circuit de Spa-Francorchamps",
+      "city": "Spa-Francorchamps",
+      "country": "Belgium",
+      "date": "2027-07-25T13:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Hungarian Grand Prix",
+      "circuit": "Hungaroring",
+      "city": "Budapest",
+      "country": "Hungary",
+      "date": "2027-08-01T13:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Italian Grand Prix",
+      "circuit": "Autodromo Nazionale di Monza",
+      "city": "Monza",
+      "country": "Italy",
+      "date": "2027-09-05T13:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Spanish Grand Prix",
+      "circuit": "Circuito de Madrid",
+      "city": "Madrid",
+      "country": "Spain",
+      "date": "2027-09-12T13:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Azerbaijan Grand Prix",
+      "circuit": "Baku City Circuit",
+      "city": "Baku",
+      "country": "Azerbaijan",
+      "date": "2027-09-26T11:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Turkish Grand Prix",
+      "circuit": "Istanbul",
+      "city": "Istanbul",
+      "country": "Istanbul",
+      "date": "2027-10-03T12:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Singapore Grand Prix",
+      "circuit": "Marina Bay Street Circuit",
+      "city": "Singapore",
+      "country": "Singapore",
+      "date": "2027-10-10T12:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "United States Grand Prix",
+      "circuit": "Circuit of the Americas",
+      "city": "Austin",
+      "country": "United States",
+      "date": "2027-10-24T20:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Mexican Grand Prix",
+      "circuit": "Autodromo Hermanos Rodriguez",
+      "city": "Mexico City",
+      "country": "Mexico",
+      "date": "2027-10-31T20:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Brazilian Grand Prix",
+      "circuit": "Autodromo Jose Carlos Pace",
+      "city": "Sao Paulo",
+      "country": "Brazil",
+      "date": "2027-11-07T17:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Las Vegas Grand Prix",
+      "circuit": "Las Vegas Strip Circuit",
+      "city": "Las Vegas",
+      "country": "United States",
+      "date": "2027-11-21T04:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Qatar Grand Prix",
+      "circuit": "Losail International Circuit",
+      "city": "Doha",
+      "country": "Qatar",
+      "date": "2027-12-05T16:00:00.000Z",
+      "status": "upcoming"
+    },
+    {
+      "name": "Abu Dhabi Grand Prix",
+      "circuit": "Yas Marina Circuit",
+      "city": "Yas Marina",
+      "country": "United Arab Emirates",
+      "date": "2027-12-12T13:00:00.000Z",
+      "status": "upcoming"
+    }
+  ]
+}

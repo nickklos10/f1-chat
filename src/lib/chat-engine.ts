@@ -3,7 +3,8 @@ import type { LiveResponse } from "./timing/feed";
 import results24 from "../../public/classifications/2024.json";
 import results25 from "../../public/classifications/2025.json";
 import results26 from "../../public/classifications/2026.json";
-import { embed, streamText } from "ai";
+import { calendarPlan } from "./calendar";
+import { embed, streamText, wrapLanguageModel } from "ai";
 import { openai } from "@ai-sdk/openai";
 import { DataAPIClient } from "@datastax/astra-db-ts";
 import { guide, seasonFor } from "./guide";
@@ -51,7 +52,7 @@ async function retrieve(question: string, signal: AbortSignal, meter: Meter) {
   }
 }
 
-export const model = () => process.env.OPENAI_CHAT_MODEL || "gpt-4o-mini";
+export const model = () => process.env.OPENAI_CHAT_MODEL || "gpt-6-luna";
 export const usesCompletionLimit = (name: string) =>
   /^gpt-(?:5\.[2-9]|6)(?:[.-]|$)/.test(name);
 const clean = (s: string) =>
@@ -249,7 +250,9 @@ export function prepare(history: Turn[], selected: number, requested: string) {
   const year =
     seasonFor(question, selected)?.year ??
     (seasons.find((s) => s.year === selected)?.year || seasons[0].year);
+  const calendar = calendarPlan(question, year);
   const local =
+    calendar?.text ??
     raceFact(question, year) ??
     (supported(question, year, mode) ? guide(question, year, mode) : undefined);
   const archive = seasonFor(question, year);
@@ -319,6 +322,7 @@ The archive is historical, never live. Admit uncertainty. Never invent results. 
 ${refs.join("\n")}
 Selected season: ${year}. Today is ${new Date().toISOString().slice(0, 10)}. ${mode === "Quick answer" ? "Limit to two sentences." : mode === "Beginner" ? "Explain technical terms for a new fan." : "Give a direct answer, then explain key numbers or trade-offs."}`;
   return {
+    refreshCalendar: calendar?.scheduled,
     local,
     question,
     year,
@@ -336,16 +340,20 @@ export async function routeQuestion(
   selected: number,
   requested: string,
   read?: () => Promise<LiveResponse>,
+  replay?: LiveResponse,
 ) {
-  if (read && timingIntent(history)) {
-    const snapshot = await read().catch((): LiveResponse => ({
-      state: "unavailable",
-      now: Date.now(),
-    }));
+  if (replay?.simulation || (read && timingIntent(history))) {
+    const snapshot =
+      replay ??
+      (await read().catch((): LiveResponse => ({
+        state: "unavailable",
+        now: Date.now(),
+      })));
     const question = history.at(-1).content;
     const local = liveAnswer(question, snapshot);
     return {
-      source: "timing",
+      refreshCalendar: false,
+      source: replay?.simulation ? "simulation" : "timing",
       local,
       question,
       year: selected,
@@ -377,13 +385,27 @@ export async function generate(
   meter: Meter,
 ) {
   const context = await retrieve(plan.question, signal, meter);
+  const name = model();
+  const provider = openai(name);
+  // SDK 4 inserts temperature=0 even when the request omits sampling options.
+  const chat = usesCompletionLimit(name)
+    ? wrapLanguageModel({
+        model: provider,
+        middleware: {
+          transformParams: async ({ params }) => ({
+            ...params,
+            temperature: undefined,
+          }),
+        },
+      })
+    : provider;
   return streamText({
-    model: openai(model()),
+    model: chat,
     system:
       plan.system +
       (context.length ? "\nExcerpts: " + JSON.stringify(context) : ""),
     messages: plan.messages,
-    ...(usesCompletionLimit(model())
+    ...(usesCompletionLimit(name)
       ? {
           providerOptions: {
             openai: {
