@@ -1,3 +1,4 @@
+import { Classification } from "./classification";
 import { useState } from "react";
 import { ChevronDown, ArrowUpRight } from "lucide-react";
 import { SeasonSelect } from "./pit-chat";
@@ -24,6 +25,7 @@ const colors: Record<string, string> = {
 };
 export function Results({ season, onYear, ask, calendar }: Props) {
   const { year, races, drivers, constructors } = season;
+  const [expanded, setExpanded] = useState<number[]>([]);
   const [view, setView] = useState("Drivers");
   const [pair, setPair] = useState([drivers[0], drivers[1]]);
   const [left, right] = pair;
@@ -47,7 +49,17 @@ export function Results({ season, onYear, ask, calendar }: Props) {
       {calendar ? (
         <div className="panel races">
           {races.map((r, i) => (
-            <details key={r.name}>
+            <details
+              key={r.name}
+              onToggle={(event) => {
+                const open = event.currentTarget.open;
+                setExpanded((old) =>
+                  open
+                    ? [...old.filter((n) => n !== i), i]
+                    : old.filter((n) => n !== i),
+                );
+              }}
+            >
               <summary>
                 <span className="round">{String(i + 1).padStart(2, "0")}</span>
                 <span>
@@ -57,14 +69,14 @@ export function Results({ season, onYear, ask, calendar }: Props) {
                 <time>{raceDate(r.date)}</time>
                 <ChevronDown size={17} />
               </summary>
-              <ol>
-                {r.results.map((code, j) => (
-                  <li key={code}>
-                    <strong>{j + 1}</strong>
-                    {driver(code).name}
-                  </li>
-                ))}
-              </ol>
+              {expanded.includes(i) && (
+                <Classification
+                  year={year}
+                  round={i + 1}
+                  drivers={drivers}
+                  order={r.results}
+                />
+              )}
               <button
                 className="action pill"
                 onClick={() =>

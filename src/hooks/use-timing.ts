@@ -16,9 +16,12 @@ export function useTiming() {
   );
   const [elapsed, setElapsed] = useState(0);
   const [tick, setTick] = useState(0);
-  const isLive = choice === "live" || (!choice && live?.state === "active");
+  const [connected, setConnected] = useState(false);
+  const isLive = choice === "live" || (!choice && connected);
   const feed = isLive ? live?.feed : replay;
+  const needReplay = !replay && !isLive && (choice === "replay" || !!live);
   useEffect(() => {
+    if (!needReplay) return;
     const controller = new AbortController();
     fetch("/monza.json", { signal: controller.signal })
       .then((r) => {
@@ -30,9 +33,10 @@ export function useTiming() {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, []);
+  }, [needReplay]);
   useEffect(() => {
     if (choice === "replay") {
+      setConnected(false);
       setLive(undefined);
       return;
     }
@@ -58,6 +62,10 @@ export function useTiming() {
           ]),
         });
         if (!r.ok) throw Error();
+        if (r.status === 204 && previous?.feed) {
+          if (!controller.signal.aborted) timer = setTimeout(poll, 6000);
+          return;
+        }
         result = await r.json();
       } catch {
         result = { state: "unavailable", now: Date.now() };
@@ -68,8 +76,11 @@ export function useTiming() {
       previous = { ...result, received: performance.now() };
       setLive(previous);
       setTick(previous.received);
-      if (result.state === "active") setChoice((c) => c ?? "live");
-      timer = setTimeout(poll, result.feed ? 6000 : 30000);
+      if (result.state === "active") setConnected(true);
+      timer = setTimeout(
+        poll,
+        result.feed || result.state === "waiting" ? 6000 : 30000,
+      );
     }
     poll();
     return () => {

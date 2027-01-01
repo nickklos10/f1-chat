@@ -1,20 +1,16 @@
-import { TimingProvider, delta } from "@/lib/timing/provider";
+import { TimingProvider, forViewer } from "@/lib/timing/provider";
 export const dynamic = "force-dynamic";
 const provider = new TimingProvider();
 export async function GET(req: Request) {
   const result = await provider.read();
   const params = new URL(req.url).searchParams;
-  const since = Number(params.get("since"));
-  const incremental =
-    result.feed &&
-    Number(params.get("session")) === result.feed.key &&
-    since > result.now - 120000 &&
-    since <= result.now;
-  return Response.json(
-    {
-      ...result,
-      feed: incremental ? delta(result.feed, since - 14000) : result.feed,
-    },
-    { headers: { "Cache-Control": "no-store" } },
+  const payload = forViewer(
+    result,
+    Number(params.get("session")),
+    Number(params.get("since")),
   );
+  const headers = { "Cache-Control": "no-store" };
+  return payload
+    ? Response.json(payload, { headers })
+    : new Response(null, { status: 204, headers });
 }

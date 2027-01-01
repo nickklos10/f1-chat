@@ -21,6 +21,7 @@ const schedule: Record<Channel, number> = {
   stints: 31000,
   weather: 56000,
 };
+const incremental = new Set(["position", "race_control", "weather"]);
 const fast = new Set(["car_data", "location", "intervals"]);
 
 class ProviderError extends Error {
@@ -35,6 +36,7 @@ export class TimingProvider {
   private expiry = 0;
   private session?: RecordRow;
   private checked = 0;
+  private resynced: Partial<Record<Channel, number>> = {};
   private raw: Tables = {};
   private updated: Partial<Record<Channel, number>> = {};
   private current?: LiveResponse;
@@ -114,6 +116,7 @@ export class TimingProvider {
         throw new ProviderError("unavailable");
       if (latest.session_key !== this.session?.session_key) {
         this.raw = {};
+        this.resynced = {};
         this.updated = {};
         this.current = undefined;
       }
@@ -141,16 +144,32 @@ export class TimingProvider {
             now - windowMs,
             (this.updated[key] || 0) - 12000,
           );
-          const window = fast.has(key)
-            ? "&date%3E=" +
-              encodeURIComponent(new Date(since).toISOString().slice(0, -1))
-            : "";
+          // Sparse event channels need a pre-window value to anchor TV delay.
+          // Reconcile the complete channel periodically for late corrections.
+          const append =
+            incremental.has(key) &&
+            !!this.raw[key] &&
+            now - this.resynced[key] < 120000 &&
+            now - this.updated[key] < windowMs;
+          const window =
+            fast.has(key) || append
+              ? "&date%3E=" +
+                encodeURIComponent(new Date(since).toISOString().slice(0, -1))
+              : "";
           const rows = await get(
             key + "?session_key=" + s.session_key + window,
           );
-          data[key] = rows;
+          if (append) {
+            const older = this.raw[key].filter(
+              (row) => Date.parse(row.date) < since,
+            );
+            data[key] = older.concat(rows);
+          } else {
+            data[key] = rows;
+            this.resynced[key] = now;
+          }
           if (!fast.has(key)) {
-            this.raw[key] = rows;
+            this.raw[key] = data[key];
             this.updated[key] = now;
           }
         }),
@@ -211,13 +230,47 @@ export class TimingProvider {
   }
 }
 
-// Existing clients already hold the bulk of the high-frequency data.
-export function delta(feed: Feed, since: number): Feed {
+// Include pre-window anchors for the delayed playhead, even on a cold join.
+function tail<T extends [number, ...unknown[]]>(
+  series: T[],
+  start: number,
+  anchors: number,
+) {
+  const first = series.findIndex((row) => row[0] >= start);
+  return series.slice(
+    Math.max(0, (first < 0 ? series.length : first) - anchors),
+  );
+}
+
+export function delta(feed: Feed, since: number, now = feed.end): Feed {
+  const cutoff = now - windowMs;
   const drivers = feed.drivers.map((d) => ({
     ...d,
-    cars: d.cars.filter((r) => r[0] >= since),
-    locations: d.locations.filter((r) => r[0] >= since),
-    gaps: d.gaps.filter((r) => r[0] >= since),
+    positions: tail(d.positions, cutoff, 1),
+    laps: tail(d.laps, cutoff, 2),
+    cars: tail(d.cars, since, 0),
+    locations: tail(d.locations, since, 0),
+    gaps: tail(d.gaps, since, 0),
   }));
-  return { ...feed, drivers };
+  return {
+    ...feed,
+    drivers,
+    control: tail(feed.control, cutoff, 5),
+    weather: tail(feed.weather, cutoff, 1),
+  };
+}
+
+export function forViewer(
+  result: LiveResponse,
+  session: number,
+  since: number,
+) {
+  const { feed, now } = result;
+  if (!feed || result.state !== "active") return { ...result, feed: undefined };
+  const known = session === feed.key && since <= now && since > now - 120000;
+  if (known && since === now) return null;
+  return {
+    ...result,
+    feed: delta(feed, known ? since - 14000 : now - windowMs, now),
+  };
 }

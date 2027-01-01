@@ -1,6 +1,12 @@
+const { randomInt, randomUUID, createHash } = require("node:crypto");
 const { readFileSync, writeFileSync } = require("node:fs");
 const { parseArgs } = require("node:util");
-const { prepare, generate, model } = require("../lib/chat-engine");
+const {
+  prepare,
+  generate,
+  model,
+  usesCompletionLimit,
+} = require("../lib/chat-engine");
 const { seasons, modes } = require("../lib/seasons");
 
 function rates(prefix, defaultModel, input, cached, output) {
@@ -20,19 +26,22 @@ function rates(prefix, defaultModel, input, cached, output) {
     input: read("INPUT", input),
     cached: read("CACHED", cached),
     output: read("OUTPUT", output),
+    write: prefix === "CLAUDE_BASE" ? read("WRITE", 3.75) : 0,
   };
 }
 
-function cost({ input, output, cached, embedding }, price) {
+function cost({ input, output, cached, embedding, written = 0 }, price) {
   if (
-    ![input, output, cached, embedding].every(
+    ![input, output, cached, embedding, written].every(
       (n) => Number.isSafeInteger(n) && n >= 0,
     ) ||
-    cached > input
+    cached + written > input ||
+    (written && !Number.isFinite(price.write))
   )
     throw Error("Missing or invalid provider usage");
   return (
-    ((input - cached) * price.input +
+    ((input - cached - written) * price.input +
+      written * (price.write ?? 0) +
       cached * price.cached +
       output * price.output +
       embedding * price.embedding) /
@@ -40,7 +49,7 @@ function cost({ input, output, cached, embedding }, price) {
   );
 }
 
-async function baseline(plan, name, signal, claude) {
+async function baseline(plan, name, signal, claude, cache) {
   const { system, messages, maxTokens } = plan;
   const response = await fetch(
     claude
@@ -60,10 +69,26 @@ async function baseline(plan, name, signal, claude) {
       },
       body: JSON.stringify({
         model: name.model,
-        temperature: 0.2,
-        max_tokens: maxTokens,
+        ...(!claude && usesCompletionLimit(name.model)
+          ? {
+              max_completion_tokens: maxTokens,
+              reasoning_effort: "none",
+              store: false,
+            }
+          : { temperature: 0.2, max_tokens: maxTokens }),
         ...(claude
-          ? { system, messages }
+          ? {
+              system: cache
+                ? [
+                    {
+                      type: "text",
+                      text: system,
+                      cache_control: { type: "ephemeral" },
+                    },
+                  ]
+                : system,
+              messages,
+            }
           : { messages: [{ role: "system", content: system }, ...messages] }),
       }),
     },
@@ -71,8 +96,16 @@ async function baseline(plan, name, signal, claude) {
   if (!response.ok) throw Error("HTTP " + response.status);
   const result = await response.json(),
     u = result.usage;
-  if (claude && (u.cache_creation_input_tokens || u.cache_read_input_tokens))
-    throw Error("Unexpected Claude prompt caching");
+  // Claude reports uncached tokens separately. OpenAI includes hits in the prompt total.
+  const cached = claude
+    ? (u.cache_read_input_tokens ?? 0)
+    : (u.prompt_tokens_details?.cached_tokens ?? 0);
+  const written = claude ? (u.cache_creation_input_tokens ?? 0) : 0;
+  if (
+    u.cache_creation?.ephemeral_1h_input_tokens ||
+    u.prompt_tokens_details?.cache_write_tokens
+  )
+    throw Error("Unsupported cache write pricing");
   return {
     answer: claude
       ? result.content
@@ -81,9 +114,10 @@ async function baseline(plan, name, signal, claude) {
           .join("")
       : result.choices[0].message.content,
     finish: claude ? result.stop_reason : result.choices[0].finish_reason,
-    input: claude ? u.input_tokens : u.prompt_tokens,
+    input: claude ? u.input_tokens + cached + written : u.prompt_tokens,
     output: claude ? u.output_tokens : u.completion_tokens,
-    cached: u.prompt_tokens_details?.cached_tokens ?? 0,
+    cached,
+    written,
     embedding: 0,
   };
 }
@@ -113,12 +147,72 @@ async function candidate(plan, signal) {
   };
 }
 
+function reviewPairs(rows, runId) {
+  const key = {},
+    pairs = [];
+  for (const row of rows) {
+    for (const provider of ["openai", "claude"]) {
+      if (!row.f1?.answer || !row[provider]?.answer) continue;
+      const id = randomUUID(),
+        first = randomInt(2) === 0;
+      key[id] = {
+        case: row.case,
+        trial: row.trial,
+        provider,
+        candidate: first ? "A" : "B",
+      };
+      pairs.push({
+        id,
+        year: row.year,
+        mode: row.mode,
+        question: row.question,
+        A: first ? row.f1.answer : row[provider].answer,
+        B: first ? row[provider].answer : row.f1.answer,
+        preference: "",
+        notes: "",
+      });
+    }
+  }
+  for (let n = pairs.length; n > 1; n--) {
+    const i = randomInt(n);
+    [pairs[i], pairs[n - 1]] = [pairs[n - 1], pairs[i]];
+  }
+  return {
+    key,
+    review: {
+      runId,
+      rubric:
+        "Check facts and arithmetic first. Then judge relevance, clarity and uncertainty. Choose A, B, tie or neither. Record the reason.",
+      pairs,
+    },
+  };
+}
 function summarize(rows) {
   const totals = {};
   for (const arm of ["f1", "openai", "claude"]) {
     const results = rows.map((r) => r[arm]);
     const completed = results.filter((r) => Number.isFinite(r?.usd));
+    const sum = (k) => completed.reduce((total, r) => total + (r[k] ?? 0), 0);
+    const latencies = completed
+      .filter((r) => r.finish !== "local")
+      .map((r) => r.ms)
+      .sort((a, b) => a - b);
+    const percentile = (p) =>
+      latencies[Math.ceil(p * latencies.length) - 1] ?? null;
+    const input = sum("input"),
+      cached = sum("cached");
     totals[arm] = {
+      local: completed.filter((r) => r.finish === "local").length,
+      input,
+      cached,
+      written: sum("written"),
+      output: sum("output"),
+      embedding: sum("embedding"),
+      cacheReadFraction: input ? cached / input : null,
+      p50ModelMs: percentile(0.5),
+      p95ModelMs: percentile(0.95),
+      netCacheSavingsUsd:
+        completed.length === rows.length ? sum("cacheDeltaUsd") : null,
       completed: completed.length,
       passed: completed.filter((r) => r.pass).length,
       usd:
@@ -152,10 +246,16 @@ async function main(args) {
     args,
     options: {
       paid: { type: "boolean" },
+      trials: { type: "string", default: "1" },
+      "claude-cache": { type: "boolean" },
       cases: { type: "string", default: "bench/questions.json" },
     },
   });
   const paid = !!values.paid;
+  const trials = Number(values.trials);
+  if (!Number.isSafeInteger(trials) || trials < 1 || trials > 20)
+    throw Error("Choose 1 to 20 trials per case");
+  const claudeCache = !!values["claude-cache"];
   if (paid && (!process.env.OPENAI_API_KEY || !process.env.ANTHROPIC_API_KEY))
     throw Error(
       "--paid requires OPENAI_API_KEY and ANTHROPIC_API_KEY. No comparison was started.",
@@ -165,9 +265,9 @@ async function main(args) {
       ...rates("F1", "gpt-4o-mini", 0.15, 0.075, 0.6),
       embedding: Number(process.env.EMBEDDING_INPUT_USD || 0.02),
     },
-    openai: { ...rates("OPENAI_BASE", "gpt-4.1", 2, 0.5, 8), embedding: 0 },
+    openai: { ...rates("OPENAI_BASE", "gpt-5.4", 2.5, 0.25, 15), embedding: 0 },
     claude: {
-      ...rates("CLAUDE_BASE", "claude-sonnet-4-6", 3, 3, 15),
+      ...rates("CLAUDE_BASE", "claude-sonnet-4-6", 3, 0.3, 15),
       embedding: 0,
     },
   };
@@ -194,69 +294,114 @@ async function main(args) {
           throw Error("Invalid check");
         new RegExp(pattern, "i");
       }
-      return { year, question, mode, checks, forbid };
+      return { case: i + 1, year, question, mode, checks, forbid };
     },
   );
   const rows = [];
-  for (const job of jobs) {
-    const plan = prepare(
-      [{ role: "user", content: job.question }],
-      job.year,
-      job.mode,
-    );
-    const row = { ...job, route: plan.local ? "guide" : "model" };
-    for (const arm of Object.keys(prices)) {
-      if (!paid && (arm !== "f1" || !plan.local)) continue;
-      const start = performance.now(),
-        signal = AbortSignal.timeout(45000);
-      try {
-        const data =
-          arm === "f1"
-            ? await candidate(plan, signal)
-            : await baseline(plan, prices[arm], signal, arm === "claude");
-        if (!data.answer?.trim()) throw Error("Empty answer");
-        const usd = cost(data, prices[arm]);
-        const matches = (pattern) => new RegExp(pattern, "i").test(data.answer);
-        const missing = job.checks.filter((p) => !matches(p)),
-          forbidden = job.forbid.filter(matches);
-        const pass =
-          !missing.length &&
-          !forbidden.length &&
-          ["stop", "end_turn", "local"].includes(data.finish);
-        row[arm] = {
-          ...data,
-          usd,
-          ms: Math.round(performance.now() - start),
-          missing,
-          forbidden,
-          pass,
-        };
-      } catch (e) {
-        row[arm] = {
-          error:
-            /^(HTTP \d+|Missing or invalid provider usage|Empty answer)$/.test(
-              e.message,
-            )
-              ? e.message
-              : "Provider request failed or usage unavailable",
-        };
+  for (let trial = 1; trial <= trials; trial++)
+    for (const job of jobs) {
+      const plan = prepare(
+        [{ role: "user", content: job.question }],
+        job.year,
+        job.mode,
+      );
+      const row = { ...job, trial, route: plan.local ? "guide" : "model" };
+      const order = Object.keys(prices);
+      const offset = rows.length % order.length;
+      for (const arm of [...order.slice(offset), ...order.slice(0, offset)]) {
+        if (!paid && (arm !== "f1" || !plan.local)) continue;
+        const start = performance.now(),
+          signal = AbortSignal.timeout(45000);
+        try {
+          const data =
+            arm === "f1"
+              ? await candidate(plan, signal)
+              : await baseline(
+                  plan,
+                  prices[arm],
+                  signal,
+                  arm === "claude",
+                  claudeCache,
+                );
+          if (!data.answer?.trim()) throw Error("Empty answer");
+          const usd = cost(data, prices[arm]);
+          const plain = data.answer.replace(/[*_`]/g, "").replace(/\s+/g, " ");
+          const matches = (pattern) => new RegExp(pattern, "i").test(plain);
+          const missing = job.checks.filter((p) => !matches(p)),
+            forbidden = job.forbid.filter(matches);
+          const pass =
+            !missing.length &&
+            !forbidden.length &&
+            ["stop", "end_turn", "local"].includes(data.finish);
+          row[arm] = {
+            ...data,
+            usd,
+            cacheDeltaUsd:
+              cost({ ...data, cached: 0, written: 0 }, prices[arm]) - usd,
+            ms: Math.round(performance.now() - start),
+            missing,
+            forbidden,
+            pass,
+          };
+        } catch (e) {
+          row[arm] = {
+            error:
+              /^(HTTP \d+|Missing or invalid provider usage|Empty answer)$/.test(
+                e.message,
+              )
+                ? e.message
+                : "Provider request failed or usage unavailable",
+          };
+        }
       }
+      rows.push(row);
     }
-    rows.push(row);
-  }
   return {
     created: new Date().toISOString(),
+    runId: randomUUID(),
+    trials,
+    claudeCache,
+    casesHash: createHash("sha256").update(JSON.stringify(jobs)).digest("hex"),
+    consistency: jobs.map((job) => {
+      const group = rows.filter((r) => r.case === job.case);
+      return {
+        case: job.case,
+        ...Object.fromEntries(
+          Object.keys(prices).map((arm) => [
+            arm,
+            group.some((r) => !Number.isFinite(r[arm]?.usd))
+              ? null
+              : group.every((r) => r[arm].pass),
+          ]),
+        ),
+      };
+    }),
     paid,
     prices,
     rows,
     ...summarize(rows),
   };
 }
-module.exports = { main, cost, summarize };
+module.exports = { main, cost, summarize, reviewPairs };
 if (require.main === module) {
   require("dotenv").config({ path: ".env.local" });
   main(process.argv.slice(2))
     .then((report) => {
+      if (report.paid) {
+        const { key, review } = reviewPairs(report.rows, report.runId);
+        const name = "bench-review-" + report.runId + ".json";
+        report.reviewKey = key;
+        writeFileSync(name, JSON.stringify(review, null, 2) + "\n", {
+          mode: 0o600,
+          flag: "wx",
+        });
+        console.log("Blind review file", name);
+        writeFileSync(
+          "bench-results-" + report.runId + ".json",
+          JSON.stringify(report, null, 2) + "\n",
+          { mode: 0o600, flag: "wx" },
+        );
+      }
       writeFileSync(
         "bench-results.json",
         JSON.stringify(report, null, 2) + "\n",

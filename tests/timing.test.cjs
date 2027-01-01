@@ -116,3 +116,33 @@ test("live requests share OAuth and channels, discard foreign sessions and expos
   session.date_end = iso(-600000);
   assert.equal((await new TimingProvider().read()).state, "inactive");
 });
+test("incremental telemetry preserves TV-delay playback, stale cursors get a fresh window", () => {
+  const { forViewer } = require("../src/lib/timing/provider");
+  const now = replay.end,
+    result = { feed: replay, now, state: "active", sample: now };
+  const first = forViewer(result, 0, 0);
+  const update = forViewer(result, replay.key, now - 6000);
+  assert.ok(JSON.stringify(update).length < JSON.stringify(first).length / 5);
+  assert.equal(forViewer(result, replay.key, now), null);
+  assert.deepEqual(forViewer(result, replay.key, now - 130000), first);
+  assert.deepEqual(forViewer(result, 42, now - 6000), first);
+  const upTo = (series) => series.filter((r) => r[0] <= now - 6000);
+  const old = {
+    ...first.feed,
+    drivers: first.feed.drivers.map((d) => ({
+      ...d,
+      cars: upTo(d.cars),
+      gaps: upTo(d.gaps),
+      locations: upTo(d.locations),
+    })),
+  };
+  const restored = mergeFeed(old, update.feed, now);
+  for (const delay of [0, 10, 60, 130]) {
+    const view = (f) =>
+      gridAt(f, now - delay * 1000).map(({ d, ...entry }) => ({
+        code: d.code,
+        ...entry,
+      }));
+    assert.deepEqual(view(restored), view(replay));
+  }
+});

@@ -1645,3 +1645,35 @@ div.mini-standing {
     width: 24px;
   }
 }
+.classification {
+  overflow-x: auto;
+  max-width: 100%;
+  font-size: 14px;
+}
+.classification table {
+  white-space: nowrap;
+}
+.classification th,
+.classification td {
+  padding: 10px 12px;
+  letter-spacing: 0;
+}
+.classification .quickest {
+  color: #c193ff;
+  font-weight: 650;
+}
+.light .classification .quickest {
+  color: #7031ae;
+}
+@media (max-width: 760px) {
+  .classification td:nth-child(2),
+  .classification th:nth-child(2) {
+    position: sticky;
+    left: 0;
+    background: var(--panel);
+  }
+  .classification td,
+  .classification th {
+    padding: 10px 7px;
+  }
+}
