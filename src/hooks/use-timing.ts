@@ -7,7 +7,11 @@ export function useTiming() {
   const [replay, setReplay] = useState<Feed>();
   const [error, setError] = useState(false);
   const [choice, setChoice] = useState<"live" | "replay">(() =>
-    location.hash.includes("?replay") ? "replay" : undefined,
+    location.hash.includes("?replay")
+      ? "replay"
+      : location.hash.includes("?live")
+        ? "live"
+        : undefined,
   );
   const [delay, setDelay] = useState(0);
   const [speed, setSpeed] = useState(1);
@@ -78,10 +82,14 @@ export function useTiming() {
       previous = { ...result, received: performance.now() };
       setLive(previous);
       setTick(previous.received);
-      if (result.state === "active") setConnected(true);
+      if (result.state === "active" || result.board?.active) setConnected(true);
       timer = setTimeout(
         poll,
-        result.feed || result.state === "waiting" ? 6000 : 30000,
+        result.board?.active
+          ? 4000
+          : result.feed || result.state === "waiting"
+            ? 6000
+            : 30000,
       );
     }
     poll();
@@ -92,17 +100,20 @@ export function useTiming() {
   }, [choice]);
   const duration = replay ? replay.end - replay.start : 300000;
   useEffect(() => {
-    if (!feed || (!isLive && !playing)) return;
+    if ((!feed && !live?.board?.active) || (!isLive && !playing)) return;
     let last = performance.now();
-    const interval = setInterval(() => {
-      const now = performance.now();
-      if (isLive) setTick(now);
-      else if (!document.hidden)
-        setElapsed((t) => Math.min(duration, t + (now - last) * speed));
-      last = now;
-    }, 100);
+    const interval = setInterval(
+      () => {
+        const now = performance.now();
+        if (isLive) setTick(now);
+        else if (!document.hidden)
+          setElapsed((t) => Math.min(duration, t + (now - last) * speed));
+        last = now;
+      },
+      !feed ? 1000 : 100,
+    );
     return () => clearInterval(interval);
-  }, [playing, speed, duration, isLive, feed]);
+  }, [playing, speed, duration, isLive, feed, live?.board?.active]);
   useEffect(() => {
     if (elapsed >= duration) setPlaying(false);
   }, [elapsed, duration]);
@@ -114,6 +125,7 @@ export function useTiming() {
   const stale = isLive && live?.sample > 0 && liveNow - live.sample > 22000;
   return {
     feed,
+    liveNow,
     live,
     isLive,
     time,

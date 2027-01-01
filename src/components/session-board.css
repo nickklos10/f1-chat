@@ -1,0 +1,152 @@
+.session-view {
+  margin-top: 12px;
+}
+.session-banner,
+.session-banner strong,
+.snapshot-sources,
+.spot-car,
+.snapshot-entries button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.session-banner {
+  border-block: 1px solid var(--line);
+  padding: 14px 0;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  color: var(--muted);
+  font-size: 13px;
+}
+.session-banner strong {
+  text-transform: uppercase;
+  font: 700 20px var(--headline);
+  letter-spacing: 0.02em;
+}
+.session-banner b {
+  color: white;
+  margin-left: 4px;
+}
+.snapshot-sources {
+  font: 12px/1.7 var(--data);
+  color: var(--muted);
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin: 13px 0;
+}
+.snapshot-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.8fr) minmax(295px, 1fr);
+  gap: 16px;
+  align-items: start;
+  margin-top: 16px;
+}
+.snapshot-grid .instrument-head,
+.spot-car {
+  padding: 12px 18px;
+  background: #171a22;
+}
+.snapshot-grid .instrument-head {
+  justify-content: space-between;
+}
+.snapshot-grid small {
+  font-size: 12px;
+  color: var(--muted);
+}
+.position-map svg[role="img"] {
+  width: 100%;
+  background:
+    radial-gradient(#343942 1px, transparent 1px) center/19px 19px,
+    linear-gradient(125deg, #10151d, #0c0e13);
+}
+.position-map g {
+  cursor: pointer;
+}
+.spot-car {
+  font-weight: 600;
+  min-height: 48px;
+}
+.spot-car small,
+.snapshot-entries button svg {
+  margin-left: auto;
+}
+.snapshot-entries button {
+  border-top: 1px solid var(--line);
+  padding: 9px 16px;
+  width: 100%;
+  font-weight: 600;
+  text-align: left;
+  min-height: 46px;
+}
+.snapshot-entries button b {
+  font: 600 15px var(--data);
+  border-right: 4px solid;
+  width: 50px;
+}
+.snapshot-entries strong {
+  min-width: 33px;
+}
+.snapshot-entries small {
+  display: block;
+  font-weight: 400;
+}
+.snapshot-entries button:hover,
+.snapshot-entries button[aria-pressed="true"] {
+  background: #222835;
+}
+.snapshot-grid .messages:first-child {
+  margin-top: 0;
+}
+.snapshot-grid p {
+  padding: 16px;
+  color: var(--muted);
+}
+.snapshot-grid .messages span {
+  overflow-wrap: anywhere;
+}
+.snapshot-grid .messages div {
+  font-size: 13px;
+}
+.waiting .snapshot-sources {
+  justify-content: center;
+}
+.waiting .pill {
+  margin: 4px;
+}
+@media (max-width: 740px) {
+  .snapshot-grid {
+    grid-template-columns: 1fr;
+  }
+  .session-view .timing-title {
+    flex-wrap: wrap;
+  }
+  .session-view .timing-title > span {
+    display: block;
+    margin: 0;
+  }
+  .snapshot-sources {
+    font-size: 11px;
+  }
+  .session-banner {
+    gap: 7px 12px;
+  }
+  .session-banner strong {
+    width: 100%;
+  }
+  .snapshot-grid .messages div {
+    flex-wrap: wrap;
+  }
+  .snapshot-grid .messages span {
+    width: 100%;
+  }
+}
+.snapshot-toggle {
+  color: #c2c8d2;
+  font-size: 13px;
+  display: block;
+  margin: 0 0 10px;
+}
+.snapshot-toggle:hover {
+  color: white;
+  text-decoration: underline;
+}
