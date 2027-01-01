@@ -2,7 +2,7 @@ const { randomInt, randomUUID, createHash } = require("node:crypto");
 const { readFileSync, writeFileSync } = require("node:fs");
 const { parseArgs } = require("node:util");
 const {
-  prepare,
+  routeQuestion,
   generate,
   model,
   usesCompletionLimit,
@@ -277,7 +277,7 @@ async function main(args) {
   if (!Array.isArray(cases) || !cases.length)
     throw Error("Expected a non-empty array of questions");
   const jobs = cases.map(
-    ({ year, question, mode = modes[0], checks, forbid = [] }, i) => {
+    ({ year, question, mode = modes[0], checks, forbid = [], timing }, i) => {
       if (
         !seasons.some((s) => s.year === year) ||
         !modes.includes(mode) ||
@@ -294,18 +294,25 @@ async function main(args) {
           throw Error("Invalid check");
         new RegExp(pattern, "i");
       }
-      return { case: i + 1, year, question, mode, checks, forbid };
+      return { case: i + 1, year, question, mode, checks, forbid, timing };
     },
   );
   const rows = [];
   for (let trial = 1; trial <= trials; trial++)
     for (const job of jobs) {
-      const plan = prepare(
+      const plan = await routeQuestion(
         [{ role: "user", content: job.question }],
         job.year,
         job.mode,
+        job.timing ? async () => job.timing : undefined,
       );
-      const row = { ...job, trial, route: plan.local ? "guide" : "model" };
+      if (job.timing) {
+        if (plan.source !== "timing")
+          throw Error("Timing case was not routed to timing");
+        plan.system +=
+          "\nSynthetic fixture for this trial: " + JSON.stringify(job.timing);
+      }
+      const row = { ...job, trial, route: plan.source };
       const order = Object.keys(prices);
       const offset = rows.length % order.length;
       for (const arm of [...order.slice(offset), ...order.slice(0, offset)]) {

@@ -1,0 +1,92 @@
+[
+  {
+    "year": 2026,
+    "question": "What lap is it?",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": { "hooks": "active", "active": true, "lap": 17, "total": 53 }
+    },
+    "checks": ["Lap 17 of 53", "36 full laps", "RaceHooks"]
+  },
+  {
+    "year": 2026,
+    "question": "Who leads right now?",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": {
+        "active": true,
+        "dash": "active",
+        "points": [{ "number": 4, "x": 24, "y": 50 }],
+        "drivers": [{ "number": 1, "name": "Example", "place": 1 }]
+      }
+    },
+    "checks": ["running order", "F1Dash"],
+    "forbid": ["Example leads", "Norris leads"]
+  },
+  {
+    "year": 2026,
+    "question": "Is it raining?",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": {
+        "active": true,
+        "hooks": "active",
+        "weather": { "rain": false, "air": 19, "track": 24 }
+      }
+    },
+    "checks": ["Dry", "19°C", "24°C"]
+  },
+  {
+    "year": 2026,
+    "question": "Latest race control messages",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": {
+        "active": true,
+        "dash": "active",
+        "messages": [{ "text": "SAFETY CAR DEPLOYED", "lap": 11 }]
+      }
+    },
+    "checks": ["safety car deployed", "Lap 11", "F1Dash"]
+  },
+  {
+    "year": 2026,
+    "question": "Is the safety car out?",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": {
+        "active": true,
+        "hooks": "active",
+        "flag": "Virtual safety car"
+      }
+    },
+    "checks": ["Virtual safety car"]
+  },
+  {
+    "year": 2026,
+    "question": "Live timing update",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": { "active": false, "hooks": "idle", "dash": "idle" }
+    },
+    "checks": ["No active session", "recorded", "RaceHooks", "F1Dash"],
+    "forbid": ["Lap 4", "leads"]
+  },
+  {
+    "year": 2026,
+    "question": "What’s happening on track right now?",
+    "timing": {
+      "state": "unconfigured",
+      "now": 1800000000000,
+      "board": { "active": false, "hooks": "limited", "dash": "unavailable" }
+    },
+    "checks": ["unavailable", "limited"],
+    "forbid": ["No active session"]
+  }
+]
