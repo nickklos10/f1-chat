@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import {
   Activity,
   ArrowUp,
-  ArrowUpRight,
   ChartNoAxesColumn,
   ChevronDown,
   CloudSun,
@@ -28,11 +27,12 @@ import {
 import { trackProjection } from "@/lib/timing/track";
 import { timingAnswer } from "@/lib/timing/engineer";
 import "./timing.css";
+import { SessionView, Sources, recordedSession } from "./session-board";
 
 type Clock = ReturnType<typeof useTiming>;
 const notices = {
   unconfigured:
-    "Live access needs an OpenF1 subscription. The server has no live credentials configured.",
+    "This server has no live credentials configured. Explore the recorded Monza session here while the feed is offline.",
   credentials:
     "OpenF1 rejected the server credentials. Check the subscription or refresh the access token.",
   inactive:
@@ -47,7 +47,13 @@ function stamp(ms: number) {
     .map((v) => String(v).padStart(2, "0"))
     .join(":");
 }
-function Controls({ clock: c }: { clock: Clock }) {
+function Controls({
+  clock: c,
+  overview,
+}: {
+  clock: Clock;
+  overview?: boolean;
+}) {
   const weather = at(c.feed.weather, c.time);
   return (
     <div className="transport">
@@ -125,7 +131,7 @@ function Controls({ clock: c }: { clock: Clock }) {
           </select>
         </>
       )}
-      {weather && (
+      {weather && !overview && (
         <span className="weather">
           <CloudSun size={17} />
           {weather[3] ? "Rain" : "Dry"}
@@ -607,13 +613,22 @@ function Board({ clock: c }: { clock: Clock }) {
 }
 export default function Timing() {
   const clock = useTiming();
+  const [overview, setOverview] = useState(() =>
+    location.hash.includes("?replay&overview"),
+  );
+  const board = clock.live?.board;
+  const summary = clock.isLive && board?.active;
+  function replay(show: boolean) {
+    setOverview(show);
+    clock.choose("replay");
+  }
   const { isLive, live, feed } = clock;
   return (
     <div className="timing">
       <div className="timing-bar">
         <h2>Race timing</h2>
         <div className="feed-switch">
-          <button aria-pressed={!isLive} onClick={() => clock.choose("replay")}>
+          <button aria-pressed={!isLive} onClick={() => replay(false)}>
             <History size={15} />
             Replay
           </button>
@@ -623,48 +638,85 @@ export default function Timing() {
           </button>
         </div>
       </div>
-      {feed && (!isLive || live?.state === "active") ? (
+      {!isLive && feed && (
+        <button
+          className="snapshot-toggle"
+          onClick={() => setOverview(!overview)}
+        >
+          {overview
+            ? "Recorded overview · Show full telemetry →"
+            : "Show recorded session overview →"}
+        </button>
+      )}
+      {summary ? (
+        <SessionView
+          key={board.id || board.title}
+          board={board}
+          now={clock.liveNow}
+        />
+      ) : !isLive && feed && overview ? (
+        <>
+          <Controls clock={clock} overview />
+          <SessionView
+            board={recordedSession(feed, clock.time)}
+            now={clock.time}
+            recorded
+          />
+        </>
+      ) : feed && (!isLive || live?.state === "active") ? (
         <Board key={feed.key} clock={clock} />
       ) : (
         <div className="instrument waiting">
           <Timer size={42} />
           <h1>{isLive ? "Live timing" : "Monza replay"}</h1>
           <p>
-            {isLive
-              ? live
-                ? notices[live.state]
-                : "Checking the live feed…"
-              : clock.error
-                ? "Replay failed to load. Refresh to retry."
-                : "Loading recorded telemetry…"}
+            {isLive && board
+              ? board.hooks === "idle" || board.dash === "idle"
+                ? "Between sessions. This page will update automatically."
+                : "Session updates are unavailable. Retrying automatically."
+              : isLive
+                ? live
+                  ? notices[live.state]
+                  : "Checking the live feed…"
+                : clock.error
+                  ? "Replay failed to load. Refresh to retry."
+                  : "Loading recorded telemetry…"}
           </p>
           {isLive && (
             <div>
-              <button className="pill" onClick={() => clock.choose("replay")}>
+              {board && <Sources board={board} now={clock.liveNow} />}
+              <button className="pill" onClick={() => replay(false)}>
                 Watch the Monza replay
               </button>
-              <a href="https://f1dash.net/" target="_blank" rel="noreferrer">
-                Free live timing on F1Dash{" "}
-                <ArrowUpRight aria-hidden size={15} />
-              </a>
+              <button className="pill" onClick={() => replay(true)}>
+                Explore recorded overview
+              </button>
             </div>
           )}
         </div>
       )}
-      <p className="timing-source">
-        {isLive
-          ? "Session updates poll every six seconds."
-          : "Recorded five-minute extract · 2025 Italian GP."}{" "}
-        Timing, approximate locations and telemetry from{" "}
-        <a href="https://openf1.org/" target="_blank" rel="noreferrer">
-          OpenF1
-        </a>{" "}
-        ·{" "}
-        <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
-          CC BY-NC-SA 4.0
-        </a>
-        . Brake indicates activation, not pressure.
-      </p>
+      {isLive && !feed ? (
+        <p className="timing-source">
+          {board
+            ? "Session snapshots · Car locations refresh about every two minutes. Live running order, gaps and car telemetry are unavailable on free feeds."
+            : "Recorded telemetry is available in Replay."}
+        </p>
+      ) : (
+        <p className="timing-source">
+          {isLive
+            ? "Session updates poll every six seconds."
+            : "Recorded five-minute extract · 2025 Italian GP."}{" "}
+          Timing, approximate locations and telemetry from{" "}
+          <a href="https://openf1.org/" target="_blank" rel="noreferrer">
+            OpenF1
+          </a>{" "}
+          ·{" "}
+          <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/">
+            CC BY-NC-SA 4.0
+          </a>
+          . Brake indicates activation, not pressure.
+        </p>
+      )}
     </div>
   );
 }

@@ -58,6 +58,7 @@ export type Channel =
 export type RecordRow = Record<string, any>;
 export type Tables = Partial<Record<Channel, RecordRow[]>>;
 export type LiveResponse = {
+  board?: import("./session").SessionBoard;
   state:
     | "unconfigured"
     | "inactive"
