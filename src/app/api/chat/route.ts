@@ -1,4 +1,5 @@
-import { prepare, generate, type Turn } from "../../../lib/chat-engine";
+import { routeQuestion, generate, type Turn } from "../../../lib/chat-engine";
+import { readTiming } from "../../../lib/timing/shared";
 import { guide } from "../../../lib/guide";
 function valid(item: unknown): item is Turn {
   if (!item || typeof item !== "object") return false;
@@ -25,7 +26,12 @@ export async function POST(request: Request) {
   }
   const messages = history.map(({ role, content }) => ({ role, content }));
   const question = messages.at(-1).content;
-  const plan = prepare(messages, input.year, input.mode);
+  const plan = await routeQuestion(
+    messages,
+    input.year,
+    input.mode,
+    readTiming,
+  );
   const { year, mode } = plan;
   const headers = {
     "Content-Type": "text/plain; charset=utf-8",
@@ -34,7 +40,10 @@ export async function POST(request: Request) {
   };
   const fallback = () =>
     new Response(plan.local ?? guide(question, year, mode), {
-      headers: { ...headers, "X-Source": "guide" },
+      headers: {
+        ...headers,
+        "X-Source": plan.source === "timing" ? "timing" : "guide",
+      },
     });
   if (plan.local || !process.env.OPENAI_API_KEY) return fallback();
   try {

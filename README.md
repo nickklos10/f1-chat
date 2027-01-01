@@ -60,6 +60,14 @@ Configure server environment variables in `.env.local` or the host's secret sett
 - The browser checks the shared board every four seconds during a session and pauses polling when hidden. The server coalesces concurrent reads and respects rate-limit resets. In-memory quotas are per Node process. Use a single persistent instance or centralize ingestion before scaling. If one provider fails, available fields from the other remain visible. Unsupported channels stay empty.
 - Confirm display rights before public distribution. [F1Dash terms](https://f1dash.net/terms) restrict redistribution without permission. [RaceHooks pricing](https://racehooks.io/pricing) describes Free as a development and testing tier. Review the [RaceHooks terms](https://racehooks.io/legal/terms) and [acceptable use rules](https://racehooks.io/legal/aup) before commercial use. No dashboard scraping or website-only sockets are used.
 
+### Timing questions in chat
+
+Ask “What’s happening on track right now?”, “What lap is it?”, “Is it raining?” or “Latest race control messages”. The chat router and timing board share server-side provider instances. On a cache miss a timing question can refresh the snapshot. The answer shows provider check times in UTC and opens the live board. Live questions use the current session, regardless of the selected archive year. Use the replay pit wall for the recorded playhead.
+
+These answers run locally without model or embedding calls. Missing fields, idle sessions and provider failures are reported explicitly. Earlier timing answers are filtered out of subsequent model context. The free feeds cannot determine gaps or the race leader from coordinates.
+
+Run `npm run bench -- --cases bench/timing.json --trials 2` for repeatable checks against synthetic snapshots. No live APIs are contacted by the benchmark. In optional paid mode both baselines receive the same synthetic snapshot. The chat API ignores client-supplied timing fixtures.
+
 ## Season archive
 
 The repository includes 2024–2026 season snapshots from [Jolpica F1](https://github.com/jolpica/jolpica-f1) under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). Check the [provider terms](https://github.com/jolpica/jolpica-f1/blob/main/TERMS.md) before commercial use. The importer combines driver and constructor standings with Grand Prix classification order and strips unused fields.

@@ -1,3 +1,5 @@
+import { liveAnswer, timingIntent } from "./timing/chat";
+import type { LiveResponse } from "./timing/feed";
 import results24 from "../../public/classifications/2024.json";
 import results25 from "../../public/classifications/2025.json";
 import results26 from "../../public/classifications/2026.json";
@@ -325,6 +327,48 @@ Selected season: ${year}. Today is ${new Date().toISOString().slice(0, 10)}. ${m
     messages,
     maxTokens: mode === "Quick answer" ? 180 : 750,
   };
+}
+
+// Only the server chooses the timing reader. The benchmark supplies fixed
+// fixtures, so its offline mode never consumes live provider quotas.
+export async function routeQuestion(
+  history: Turn[],
+  selected: number,
+  requested: string,
+  read?: () => Promise<LiveResponse>,
+) {
+  if (read && timingIntent(history)) {
+    const snapshot = await read().catch((): LiveResponse => ({
+      state: "unavailable",
+      now: Date.now(),
+    }));
+    const question = history.at(-1).content;
+    const local = liveAnswer(question, snapshot);
+    return {
+      source: "timing",
+      local,
+      question,
+      year: selected,
+      mode: requested,
+      messages: [history.at(-1)],
+      maxTokens: 350,
+      system:
+        "Answer the F1 question using the supplied timing snapshot only. If the data is missing, say so.",
+    };
+  }
+  // Keep old timing output out of model context, even on subsequent turns.
+  const safe = history.filter(
+    (turn, i) =>
+      !(
+        (turn.role === "assistant" &&
+          turn.content.includes("[Live feed](#timing?live)")) ||
+        (turn.role === "user" &&
+          history[i + 1]?.role === "assistant" &&
+          history[i + 1].content.includes("[Live feed](#timing?live)"))
+      ),
+  );
+  const plan = prepare(safe, selected, requested);
+  return { ...plan, source: plan.local ? "guide" : "model" };
 }
 
 export async function generate(

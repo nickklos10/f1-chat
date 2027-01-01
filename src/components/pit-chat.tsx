@@ -216,6 +216,16 @@ function Starters({
             Shuffle
           </button>
         </div>
+        <button
+          className="ask-row"
+          onClick={() => ask("What’s happening on track right now?")}
+        >
+          <span className="thumb timing-thumb" />
+          <span>
+            <small>Race timing</small>What’s happening on track right now?
+          </span>
+          <ArrowUpRight size={17} />
+        </button>
         {topics.map(({ title, questions }, i) => (
           <button
             key={title}
@@ -347,6 +357,7 @@ export function PitChat(props: Props) {
               <div className="assistant">
                 <AudioLines size={20} className="red" /> F1GPT{" "}
                 {m.source === "guide" && <small>Built-in guide</small>}
+                {m.source === "timing" && <small>Timing check</small>}
                 <button
                   className="icon"
                   aria-label="Copy answer"
@@ -372,6 +383,20 @@ export function PitChat(props: Props) {
               </Markdown>
               {m === messages.at(-1) && !chat.loading && (
                 <div className="route-links">
+                  {m.source === "timing" &&
+                    [
+                      "Live timing update",
+                      "What lap is it?",
+                      "Latest race control messages",
+                    ].map((question) => (
+                      <button
+                        key={question}
+                        className="pill"
+                        onClick={() => chat.ask(question, year, mode)}
+                      >
+                        {question}
+                      </button>
+                    ))}
                   {/undercut|overcut|pit stop|tyre/i.test(m.content) && (
                     <a className="pill" href="#strategy">
                       Run a strategy scenario{" "}

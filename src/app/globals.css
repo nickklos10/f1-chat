@@ -1059,6 +1059,7 @@ article td {
   flex-wrap: wrap;
   margin: 16px 0;
 }
+.route-links button,
 .route-links a {
   font-size: 13px;
   text-decoration: none;
@@ -1417,6 +1418,9 @@ video,
   aspect-ratio: 1.6;
   flex: none;
   border-radius: 4px;
+}
+.timing-thumb {
+  background: url("/hero.webp") 85% 45% / 215% auto no-repeat;
 }
 .photo-1 {
   background-position: top right;
