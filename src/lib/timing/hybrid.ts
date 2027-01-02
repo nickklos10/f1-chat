@@ -204,6 +204,57 @@ export function evidenceFor(b: SessionBoard, r: LiveResponse) {
       .map((m) => ({ announcedLap: m.lap, text: plain(m.text) })),
   };
 }
+// Race control can clear a specific sector while another stays yellow.
+// These notices are newest first. Never apply the global flag to a sector.
+function sectorAnswer(q: string, messages: Bulletin[] = []) {
+  if (
+    !/\bsector\b/.test(q) ||
+    /\b(why|penalt\w*|cause|pace|times?|lap|driver|car|incident|seconds|sectors)\b/.test(
+      q,
+    )
+  )
+    return;
+  const flags = messages.flatMap(({ text }) => {
+    const match = text.match(
+      /^(DOUBLE YELLOW|YELLOW|CLEAR|GREEN|RED) (?:FLAG )?IN (?:TRACK )?SECTOR (\d+)\b/i,
+    );
+    return match
+      ? [{ sector: Number(match[2]), flag: match[1].toLowerCase() }]
+      : [];
+  });
+  const specified = q.match(/\bsector (\d+)\b/);
+  const cleared = /\b(?:clear|cleared)\b/.test(q);
+  const sector = specified
+    ? Number(specified[1])
+    : cleared && /\bwhich sector\b/.test(q)
+      ? flags.find((f) => f.flag === "clear")?.sector
+      : undefined;
+  if (!sector) return;
+  const history = flags.filter((f) => f.sector === sector);
+  if (!history.length)
+    return (
+      "There is no recent flag report for sector " +
+      sector +
+      " in this snapshot."
+    );
+  const latest = history[0].flag;
+  const prefix =
+    cleared && specified && /\b(has|is)\b/.test(q) && latest === "clear"
+      ? "Yes · "
+      : "";
+  return (
+    prefix +
+    "Sector " +
+    sector +
+    " · latest report: " +
+    latest +
+    "." +
+    (history.length > 1
+      ? " The preceding report for this sector was " + history[1].flag + "."
+      : "")
+  );
+}
+
 export function hybridTiming(question: string, r: LiveResponse) {
   const full =
     r.state === "active" && r.feed && r.sample && r.now - r.sample <= 22000;
@@ -228,6 +279,8 @@ export function hybridTiming(question: string, r: LiveResponse) {
   if (!b || (!b.active && !sim)) return local(fallback);
   if (/^(and |what about |how about )?(now|again|update|refresh)$/.test(q))
     return local(fallback);
+  const sector = sectorAnswer(q, b.messages);
+  if (sector) return respond(sector);
   const calculation = calculate(q, b);
   if (calculation) return respond(calculation, "math");
   const top = sim?.top || [];

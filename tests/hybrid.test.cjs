@@ -263,3 +263,30 @@ test("an event clock is not a lap duration and an older duration cannot substitu
   assert.match(answer, /No lap duration/);
   assert.doesNotMatch(answer, /1:23.456|13:16:02/);
 });
+test("sector flags respect rewind and exclude notices for other sectors", () => {
+  const event = (t, text) => [
+    t,
+    { messages: [{ text, utc: new Date(t).toISOString() }] },
+  ];
+  const frame = makeReplay(
+    [
+      [1, { status: "started", flag: "Clear" }],
+      event(100, "DOUBLE YELLOW IN TRACK SECTOR 2"),
+      event(200, "YELLOW IN TRACK SECTOR 12"),
+      event(300, "CLEAR IN TRACK SECTOR 2"),
+      [400, { lap: 2 }],
+    ],
+    "monaco",
+  );
+  const q = "Has race control cleared sector 2?";
+  assert.match(hybridTiming(q, frame(310)).local, /Yes.*clear.*double yellow/i);
+  assert.doesNotMatch(hybridTiming(q, frame(220)).local, /Yes|clear/i);
+  assert.match(
+    hybridTiming("What flag is in sector 12?", frame(310)).local,
+    /sector 12.*yellow/i,
+  );
+  assert.match(
+    hybridTiming("Is sector 1 clear?", frame(310)).local,
+    /no recent flag/i,
+  );
+});
