@@ -210,7 +210,56 @@ test("use the actual top three rather than driver list order", () => {
     "japan",
   )(100);
   assert.match(
+    hybridTiming("Is BBB ahead of CCC?", snapshot).local,
+    /No.*BBB .*P3.*behind CCC .*P2/,
+  );
+  assert.match(
+    hybridTiming("Are P1 and P2 on the same team?", snapshot).local,
+    /different teams/,
+  );
+  assert.match(
+    hybridTiming("Which team do P1 and P3 share?", snapshot).local,
+    /both drive for Team A/,
+  );
+  assert.match(
     hybridTiming("Who splits the Team A cars?", snapshot).local,
     /CCC Team B.*AAA and BBB/,
   );
+});
+test("an event clock is not a lap duration and an older duration cannot substitute for it", () => {
+  const frame = makeReplay(
+    [
+      [
+        100,
+        {
+          status: "started",
+          drivers: [{ number: 10, code: "GAS", name: "Pierre GASLY" }],
+          messages: [
+            {
+              text: "CAR 10 (GAS) TIME 1:23.456 DELETED",
+              utc: "2026-06-01T13:15:00Z",
+            },
+          ],
+        },
+      ],
+      [
+        500,
+        {
+          lap: 2,
+          messages: [
+            {
+              text: "CAR 10 (GAS) LAP DELETED - TRACK LIMITS 13:16:02",
+              utc: "2026-06-01T13:16:02Z",
+            },
+          ],
+        },
+      ],
+    ],
+    "canada",
+  );
+  const ask = "What was Gasly’s deleted lap time?";
+  assert.match(hybridTiming(ask, frame(50)).local, /1:23.456/);
+  const answer = hybridTiming(ask, frame(400)).local;
+  assert.match(answer, /No lap duration/);
+  assert.doesNotMatch(answer, /1:23.456|13:16:02/);
 });
