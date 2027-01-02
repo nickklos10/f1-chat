@@ -808,7 +808,11 @@
     "ms": 30000,
     "question": "After rewinding, has race control already cleared sector 19?",
     "checks": [
-      "clear"
+      "clear",
+      "\\byes\\b|already cleared|has cleared"
+    ],
+    "forbid": [
+      "^no\\b|uncertain|doesn.t establish"
     ]
   },
   {
