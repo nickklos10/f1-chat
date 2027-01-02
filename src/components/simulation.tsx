@@ -1,3 +1,4 @@
+import { isReplayId, replays } from "@/lib/timing/replays";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
 import type { LiveResponse } from "@/lib/timing/feed";
@@ -6,6 +7,7 @@ import { SessionView } from "./session-board";
 
 function Radio({ frame }: { frame: LiveResponse }) {
   const [question, setQuestion] = useState("");
+  const [method, setMethod] = useState("");
   const [answer, setAnswer] = useState("");
   const request = useRef<AbortController>(null);
   useEffect(() => () => request.current?.abort(), []);
@@ -13,6 +15,7 @@ function Radio({ frame }: { frame: LiveResponse }) {
     if (!q.trim()) return;
     request.current?.abort();
     const controller = (request.current = new AbortController());
+    setMethod("");
     setAnswer("Checking timing…");
     const { id, ms } = frame.simulation;
     try {
@@ -27,7 +30,19 @@ function Radio({ frame }: { frame: LiveResponse }) {
       });
       if (!r.ok || r.headers.get("X-Source") !== "simulation") throw Error();
       const text = await r.text();
-      if (!controller.signal.aborted) setAnswer(text.replaceAll("**", ""));
+      if (!controller.signal.aborted) {
+        setAnswer(text.replaceAll("**", ""));
+        const via = r.headers.get("X-Harness-Route");
+        setMethod(
+          via === "math"
+            ? "Calculated"
+            : via === "model"
+              ? "AI analysis"
+              : via === "fallback"
+                ? "Timing fallback"
+                : "Timing lookup",
+        );
+      }
     } catch {
       if (!controller.signal.aborted)
         setAnswer("Couldn’t read that moment. Try again.");
@@ -54,20 +69,32 @@ function Radio({ frame }: { frame: LiveResponse }) {
         </button>
       </form>
       <div>
-        {["Who leads?", "Race update", "Race control", "Is it raining?"].map(
-          (q) => (
-            <button className="pill" onClick={() => ask(q)} key={q}>
-              {q}
-            </button>
-          ),
-        )}
+        {[
+          "Who leads?",
+          "Track vs air temperature",
+          "How many laps left?",
+          "Explain the latest race control message",
+        ].map((q) => (
+          <button className="pill" onClick={() => ask(q)} key={q}>
+            {q}
+          </button>
+        ))}
       </div>
-      {answer && <p aria-live="polite">{answer}</p>}
+      {answer && (
+        <p aria-live="polite">
+          {method && <strong className="answer-method">{method}</strong>}
+          {answer}
+        </p>
+      )}
     </section>
   );
 }
 
 export function Simulation() {
+  const choice = new URLSearchParams(location.hash.split("?")[1]).get(
+    "simulation",
+  );
+  const race = isReplayId(choice) ? choice : "canada";
   const [frame, setFrame] = useState<LiveResponse>();
   const [seek, setSeek] = useState(0);
   const [speed, setSpeed] = useState(10);
@@ -83,9 +110,12 @@ export function Simulation() {
       const ms =
         seek + (playing ? Math.floor((performance.now() - start) * speed) : 0);
       try {
-        const res = await fetch("/api/timing?simulation=canada&ms=" + ms, {
-          signal: controller.signal,
-        });
+        const res = await fetch(
+          "/api/timing?simulation=" + race + "&ms=" + ms,
+          {
+            signal: controller.signal,
+          },
+        );
         if (!res.ok) throw Error();
         const data: LiveResponse = await res.json();
         if (!data.simulation || !data.board) throw Error();
@@ -106,19 +136,32 @@ export function Simulation() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [seek, playing, speed]);
+  }, [seek, playing, speed, race]);
   return (
     <div className="timing simulation">
       <div className="timing-bar">
         <h2>RaceHooks replay</h2>
         <div className="sim-links">
+          <select
+            aria-label="Replay race"
+            value={race}
+            onChange={(e) => {
+              location.hash = "timing?simulation=" + e.target.value;
+            }}
+          >
+            {Object.entries(replays).map(([id, entry]) => (
+              <option value={id} key={id}>
+                {entry.country} 2026
+              </option>
+            ))}
+          </select>
           <a href="#timing?replay">Monza</a>
           <a href="#timing?live">Live feed →</a>
         </div>
       </div>
       {error ? (
         <div className="waiting">
-          <h1>Canada replay unavailable</h1>
+          <h1>{replays[race].country} replay unavailable</h1>
           <p>
             The server needs a local RaceHooks recording. You can still explore
             the <a href="#timing?replay">Monza replay</a>.
@@ -200,9 +243,11 @@ export function Simulation() {
             }
           />
           <p className="timing-source">
-            RaceHooks · 2026 Canadian Grand Prix · Recorded through lap{" "}
-            {sim.lastLap}. Track positions are estimates. The running order
-            comes from the top-three feed.
+            RaceHooks · 2026 {replays[race].title} · Recorded through lap{" "}
+            {sim.lastLap}. Track positions are estimates.{" "}
+            {race === "canada"
+              ? "Running order from RaceHooks."
+              : "Positions and race control from OpenF1, aligned to the replay lap clock."}
           </p>
         </>
       )}

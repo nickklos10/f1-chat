@@ -613,7 +613,7 @@ function Board({ clock: c }: { clock: Clock }) {
   );
 }
 export default function Timing() {
-  return location.hash === "#timing?simulation" ? (
+  return new URLSearchParams(location.hash.split("?")[1]).has("simulation") ? (
     <Simulation />
   ) : (
     <RaceTiming />
@@ -647,7 +647,7 @@ function RaceTiming() {
         </div>
       </div>
       <a className="simulation-link" href="#timing?simulation">
-        Canada 2026 · Replay the opening laps with F1GPT →
+        RaceHooks · Replay the opening laps with F1GPT →
       </a>
       {!isLive && feed && (
         <button

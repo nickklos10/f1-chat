@@ -1,4 +1,5 @@
-import { liveAnswer, timingIntent } from "./timing/chat";
+import { hybridTiming } from "./timing/hybrid";
+import { timingIntent } from "./timing/chat";
 import type { LiveResponse } from "./timing/feed";
 import results24 from "../../public/classifications/2024.json";
 import results25 from "../../public/classifications/2025.json";
@@ -350,18 +351,18 @@ export async function routeQuestion(
         now: Date.now(),
       })));
     const question = history.at(-1).content;
-    const local = liveAnswer(question, snapshot);
+    const timing = hybridTiming(question, snapshot);
     return {
       refreshCalendar: false,
       source: replay?.simulation ? "simulation" : "timing",
-      local,
+      timing,
+      local: timing.local,
       question,
       year: selected,
       mode: requested,
       messages: [history.at(-1)],
-      maxTokens: 350,
-      system:
-        "Answer the F1 question using the supplied timing snapshot only. If the data is missing, say so.",
+      maxTokens: 180,
+      system: timing.system,
     };
   }
   // Keep old timing output out of model context, even on subsequent turns.
@@ -376,15 +377,19 @@ export async function routeQuestion(
       ),
   );
   const plan = prepare(safe, selected, requested);
-  return { ...plan, source: plan.local ? "guide" : "model" };
+  return { ...plan, timing: undefined, source: plan.local ? "guide" : "model" };
 }
 
 export async function generate(
-  plan: ReturnType<typeof prepare>,
+  plan: ReturnType<typeof prepare> & {
+    timing?: ReturnType<typeof hybridTiming>;
+  },
   signal: AbortSignal,
   meter: Meter,
 ) {
-  const context = await retrieve(plan.question, signal, meter);
+  const context = plan.timing
+    ? []
+    : await retrieve(plan.question, signal, meter);
   const name = model();
   const provider = openai(name);
   // SDK 4 inserts temperature=0 even when the request omits sampling options.

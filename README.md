@@ -64,17 +64,17 @@ Configure server environment variables in `.env.local` or the host's secret sett
 
 Ask “What’s happening on track right now?”, “What lap is it?”, “Is it raining?” or “Latest race control messages”. The chat router and timing board share server-side provider instances. On a cache miss a timing question can refresh the snapshot. The answer shows provider check times in UTC and opens the live board. Live questions use the current session, regardless of the selected archive year. Use the replay pit wall for the recorded playhead.
 
-These answers run locally without model or embedding calls. Missing fields, idle sessions and provider failures are reported explicitly. Earlier timing answers are filtered out of subsequent model context. The free feeds cannot determine gaps or the race leader from coordinates.
+Direct lookups and supported calculations run locally. The timing tools compare deleted lap times in integer milliseconds, calculate track versus air temperature, distinguish completed laps from remaining laps and compare race-control timestamps. For interpretation the server sends the current question and a bounded timing snapshot to the configured chat model (GPT-6 Luna by default). It excludes prior turns, future replay frames and archive retrieval. If the model fails, the server returns the available board facts. The response header `X-Harness-Route` identifies the route. Missing fields, idle sessions and provider failures are reported explicitly. Earlier timing answers are filtered out of subsequent model context. The free feeds cannot determine gaps or the race leader from coordinates.
 
 Run `npm run bench -- --cases bench/timing.json --trials 2` for repeatable checks against synthetic snapshots. No live APIs are contacted by the benchmark. In optional paid mode both baselines receive the same synthetic snapshot. The chat API ignores client-supplied timing fixtures.
 
 ## Test the pit wall on a RaceHooks recording
 
-1. Set the server-side RaceHooks credentials above, then run `npm run replay:import` with Node 22 or newer. This prepares the Canada 2026 demo if needed and reads the visual SSE stream. It does not register or deliver webhooks. Keep request URLs out of logs because the playback host requires a short-lived token in its query string.
-2. Start or restart the app. Open [Canada replay](http://localhost:3000/#timing?simulation), press play and ask “Who leads?” or “What did race control say?” Seek back to the start and ask again. Each answer is tied to the displayed time. Playback works offline from the provider after import.
+1. Set the server-side RaceHooks credentials above, then run `npm run replay:import` with Node 22 or newer. This reads the opening 12 minutes at most of the 2026 Canada, Australia, Japan, Great Britain and Monaco visual SSE streams. To import a subset, use e.g. `npm run replay:import -- canada japan`. It does not register or deliver webhooks. Keep request URLs out of logs because the playback host requires a short-lived token in its query string.
+2. Start or restart the app. Open [Canada replay](http://localhost:3000/#timing?simulation), select a race, press play and ask “Who leads?” or “What did race control say?” Seek back to the start and ask again. Each answer is tied to the displayed time. Playback works offline from the provider after import.
 3. Run `npm run replay:check` with the app on localhost (default port 3000, configurable with `PORT`). It compares both HTTP routes with the imported events at each lap change and after rewinding. This exercises the production timing router and local answers. No model, embedding or live provider call is needed.
 
-The importer stores selected fields in the ignored server file `.racehooks/canada.json`. Run it before building on each deployment or mount the recording privately at runtime. The replay has no effect on live timing or other viewers. The stream may end early. The UI labels the actual last captured lap, and a shorter import cannot overwrite a longer recording. The top three come from timing updates. Locations are estimates. Use Monza for recorded speed, throttle and brake data.
+The importer stores selected fields in ignored server files under `.racehooks/`. When other circuits lack Canada’s top-three feed, historical OpenF1 position and race-control records supplement RaceHooks. The importer checks clock alignment across at least three lap boundaries, delays historical updates by an extra second and rejects inconsistent clocks. OpenF1 is used here for recorded sessions only. Run it before building on each deployment or mount the recording privately at runtime. The replay has no effect on live timing or other viewers. The stream may end early. The UI labels the actual last captured lap, and a shorter import cannot overwrite a longer recording. The top three come from timing updates. Locations are estimates. Use Monza for recorded speed, throttle and brake data.
 
 ## Calendar and season archive
 
@@ -106,6 +106,22 @@ npm run bench -- --paid --cases bench/questions.json
 ```
 
 Each case makes two baseline calls and at most one candidate chat call, plus optional candidate retrieval. All models receive the same question, system instructions, archive context and answer budget. F1GPT uses the app router and may answer without a model. Edit the case file or supply your own array of questions with an archive year, required case-insensitive regex patterns in `checks`, optional `forbid` patterns and optional `mode`. Use a representative sample of real questions free of personal data. Paid mode sends every question to both providers.
+
+### Compare hybrid answers across five recordings
+
+After importing, run `npm run bench:replay` for the 16 Canada regressions. Use these commands for 135 distinct questions across five races, 27 per race.
+
+```sh
+npm run bench:replay -- --multi
+npm run bench:replay -- --multi --paid
+npm run bench:replay -- --multi --verify --check-models
+```
+
+The first command scores local routes offline and explicitly skips model questions. Paid mode reads `OPENAI_API_KEY` from the process environment. It calls GPT-5.4 once per question and the candidate model only where the app router requires it. Add `--claude` and set `ANTHROPIC_API_KEY` to include Sonnet 4.6. Run without Astra retrieval. Model calls share the same snapshot, instructions and 180-token limit. The script limits trials to two and checks a conservative $1 estimated API budget per invocation. Actual charges depend on provider pricing. Local tool answers have zero model cost. Hosting and data costs are excluded.
+
+The final command compares public timing snapshots, routing headers and local replies with the imported data and scores deployed model answers. It can incur model charges on the public app. Without `--check-models`, verification skips public model calls. Run metered comparisons separately because public responses omit token usage. These scripted checks include paraphrases of the same tasks and regression cases. Use fresh holdouts and human review before drawing conclusions about general quality.
+
+Review the randomized `bench-review-<id>.json` before opening `bench-results-<id>.json`. Compare each answer to the supplied reference. Set `preference` to A or B for the better answer, tie if both are satisfactory, or neither if both fail. Use `npm run bench:review -- bench-review-<id>.json` to score the pairs. The automated checks are intentionally separate from this review. Treat failed or missing calls as incomplete and keep private replay reports out of Git.
 
 ### Trials, caching and review
 

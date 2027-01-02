@@ -882,3 +882,17 @@
     font-size: 10px;
   }
 }
+.simulation .timing-bar,
+.simulation .sim-links {
+  flex-wrap: wrap;
+  align-items: center;
+}
+.answer-method {
+  display: block;
+  font-size: 11px;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: #ffbd70;
+  margin-bottom: 8px;
+}

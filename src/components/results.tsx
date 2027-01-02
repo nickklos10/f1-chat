@@ -1,3 +1,4 @@
+import { replays } from "@/lib/timing/replays";
 import { schedule, raceStatus, raceSentence } from "@/lib/calendar";
 import { Rankings, teamColor } from "./rankings";
 import { Classification } from "./classification";
@@ -36,6 +37,8 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
       controller.abort();
     };
   }, [showSchedule]);
+  const replayFor = (title: string) =>
+    Object.entries(replays).find(([, race]) => race.title === title)?.[0];
   const rounds = showSchedule ? current.races : races;
   const [view, setView] = useState("Drivers");
   const [pair, setPair] = useState([drivers[0], drivers[1]]);
@@ -105,8 +108,11 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
                   <ChevronDown size={17} />
                 </summary>
                 <p className="race-note">{raceSentence(r)}</p>
-                {!showSchedule && year === 2026 && r.country === "Canada" && (
-                  <a className="race-link" href="#timing?simulation">
+                {!showSchedule && year === 2026 && replayFor(r.name) && (
+                  <a
+                    className="race-link"
+                    href={"#timing?simulation=" + replayFor(r.name)}
+                  >
                     Replay the opening laps →
                   </a>
                 )}

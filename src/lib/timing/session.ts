@@ -144,7 +144,14 @@ function messages(raw: any) {
         ? row
         : (row?.Message ?? row?.message ?? row?.text);
     if (typeof text !== "string" || !text.trim()) continue;
-    const t = Date.parse(row.Utc ?? row.utc ?? row.timestamp);
+    // Some race-control Utc values omit Z. Do not interpret those as server-local time.
+    const utc = row.Utc ?? row.utc;
+    const t = Date.parse(
+      typeof utc === "string" &&
+        /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d+)?$/.test(utc)
+        ? utc + "Z"
+        : (utc ?? row.timestamp),
+    );
     list.push({
       text: text.slice(0, 400),
       lap: count(row.Lap ?? row.lap),

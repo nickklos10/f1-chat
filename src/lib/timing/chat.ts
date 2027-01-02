@@ -1,3 +1,4 @@
+import { replays } from "./replays";
 import type { Turn } from "../chat-engine";
 import { at, gridAt, type LiveResponse } from "./feed";
 import { elapsed, type SessionBoard } from "./session";
@@ -13,7 +14,7 @@ const clock = (t: number) =>
   new Date(t).toISOString().replace("T", " ").slice(0, 19) + " UTC";
 const link = "[Live feed](#timing?live)";
 // Provider text is data, never executable Markdown or a tool instruction.
-const plain = (text: string) =>
+export const plain = (text: string) =>
   text
     .replace(/[\u0000-\u001f]/g, " ")
     .replace(/[<>[\]()*_`~\\|!]/g, "")
@@ -37,6 +38,23 @@ export function timingIntent(history: Turn[]) {
   )
     return true;
   if (
+    /^(?:how many )?(?:more )?(?:full )?laps (?:are )?(?:remain(?:ing)?|left|to go|completed)(?: after (?:this|the current)(?: one| lap)?)?$/.test(
+      q,
+    )
+  )
+    return true;
+  if (
+    /\b(?:track|asphalt)\b/.test(q) &&
+    /\b(?:air|ambient)\b/.test(q) &&
+    /\b(?:temperature|warmer|cooler|hotter|difference|delta|vs)\b/.test(q)
+  )
+    return true;
+  if (
+    /\b(?:deleted times?|deleted laps?|lap times? deleted)\b/.test(q) &&
+    /\b(?:latest|last|recent|now|current)\b/.test(q)
+  )
+    return true;
+  if (
     /^(?:explain|what does|how (?:does|do|can)|why|when did|what is a|whats a)\b/.test(
       q,
     ) &&
@@ -55,7 +73,7 @@ export function timingIntent(history: Turn[]) {
   );
 }
 
-function fromFull(r: LiveResponse): SessionBoard {
+export function fromFull(r: LiveResponse): SessionBoard {
   const t = r.sample,
     feed = r.feed;
   const grid = gridAt(feed, t),
@@ -104,7 +122,12 @@ export function liveAnswer(question: string, r: LiveResponse) {
       ].filter(Boolean);
   const sim = r.simulation;
   const footer = sim
-    ? "\n\nRaceHooks replay · Canada 2026 · " + elapsed(sim.ms)
+    ? "\n\nRaceHooks replay" +
+      (sim.id === "canada" ? "" : " + OpenF1") +
+      " · " +
+      replays[sim.id].country +
+      " 2026 · " +
+      elapsed(sim.ms)
     : "\n\n" + [...source, link].join("  \n");
   if (!b || (!b.active && !sim)) {
     const idle =
