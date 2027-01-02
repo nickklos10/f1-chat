@@ -13,7 +13,7 @@ npm ci
 npm run dev
 ```
 
-Open [localhost:3000](http://localhost:3000). No API keys are required for the Monza timing replay, archive, guide, simulator, videos or 3D model. If you do not use the optional web scraper, you can set `PUPPETEER_SKIP_DOWNLOAD=true` during installation.
+Open [localhost:3000](http://localhost:3000). No API keys are required for the six telemetry replays, archive, guide, simulator, videos or 3D model. If you do not use the optional web scraper, you can set `PUPPETEER_SKIP_DOWNLOAD=true` during installation.
 
 ## Try it
 
@@ -35,13 +35,17 @@ Search drivers and pages with Ctrl+K or ⌘K. Select a driver in Standings to in
 
 ## Timing and telemetry
 
-Open [Timing](http://localhost:3000/#timing) to detect a session or [Monza replay](http://localhost:3000/#timing?replay) to play only the recording. The replay covers five minutes of the 2025 Italian GP from 13:05:35 UTC. The map uses approximate car locations. A complete lap provides the circuit trace. The brake channel indicates activation. Gaps, positions, laps and car samples arrive independently. A dash means data is unavailable. The pit wall answers supported questions locally using the clock on screen. Try “Gap between NOR and VER” or “Leclerc tyre age”.
+Open [Timing](http://localhost:3000/#timing) to detect a session. The race picker loads one five-minute telemetry recording at a time. Monza covers the 2025 Italian GP from 13:05:35 UTC. Melbourne, Suzuka, Montréal, Monte Carlo and Silverstone start at the first 2026 race start message. The separate Pit wall tab plays longer RaceHooks recordings for those five races.
+
+Select a timing tower row or a marker to see a driver’s session, telemetry, teammate, completed sectors and notices. Season results stay collapsed until requested. In Standings, select a driver and choose an available circuit to follow that driver. For example, [follow Antonelli at Suzuka](http://localhost:3000/#timing?replay=japan&driver=ANT&view=chase).
+
+The replay cameras use Three.js and WebGL2. Drag to orbit the 3D circuit, or switch to Chase or Onboard. These are stylized visualizations. A completed lap provides the circuit geometry. The 3D view interpolates approximate locations, projects them onto the road and smooths recorded elevation. Scenery, cars and team-colour helmets are illustrations. Timing, local questions and instruments use samples at or before the replay clock. A dash means no available sample. The brake channel indicates activation. Try “Gap between NOR and VER” or “Leclerc tyre age”.
 
 Full live telemetry requires a subscription from [OpenF1](https://openf1.org/auth). Put `OPENF1_USERNAME` and `OPENF1_PASSWORD` in the server’s `.env.local` and restart Next.js. Alternatively set `OPENF1_ACCESS_TOKEN` and replace it when it expires. Keep credentials out of the browser. The provider and subscription terms apply to redistribution. Check rights before opening a feed to the public.
 
 For full telemetry the browser polls `/api/timing` roughly every six seconds during a session. The display buffers ten seconds and can add up to two minutes of TV delay. Network and provider latency vary. The server requires a recent telemetry sample before reporting an active feed and backs off on rate limits. Requests are shared within a single Node process. The API sends an initial 175-second window, then overlapping updates. An unchanged snapshot returns HTTP 204. Historical playback skips live polling when selected explicitly. Position, weather and race control queries request recent changes with a full reconciliation every two minutes. For multiple workers or replicas, move upstream polling and rate limiting to a shared service first.
 
-The included extract in `public/monza.json` adapts [OpenF1](https://openf1.org/) session 9912 under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The importer trims time ranges, normalizes fields and combines nine endpoints. Rebuild with `node -r ts-node/register/transpile-only src/scripts/monza.cjs`.
+The extracts in `public/monza.json` and `public/telemetry/` adapt [OpenF1](https://openf1.org/) sessions 9912, 11234, 11253, 11291, 11299 and 11326 under [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/). The importers trim and normalize nine channels and derive the track outlines, elevations and driver lists. Rebuild Monza with `node -r ts-node/register/transpile-only src/scripts/monza.cjs`, then run `node -r ts-node/register/transpile-only src/scripts/telemetry.cjs` for the other five races and all six track previews. The latter accepts a directory of cached `<session>-<channel>.json` files as an optional argument. Driver birth dates and nationalities in `src/data/driver-bios.json` come from the [Jolpica driver lists](https://api.jolpi.ca/ergast/f1/2026/drivers.json?limit=100) for 2024–26, matched by driver code.
 
 ### In-app session overview with free accounts
 
@@ -74,7 +78,7 @@ Run `npm run bench -- --cases bench/timing.json --trials 2` for repeatable check
 2. Start or restart the app. Open [Canada replay](http://localhost:3000/#timing?simulation), select a race, press play and ask “Who leads?” or “What did race control say?” Seek back to the start and ask again. Each answer is tied to the displayed time. Playback works offline from the provider after import.
 3. Run `npm run replay:check` with the app on localhost (default port 3000, configurable with `PORT`). It compares both HTTP routes with the imported events at each lap change and after rewinding. This exercises the production timing router and local answers. No model, embedding or live provider call is needed.
 
-The importer stores selected fields in ignored server files under `.racehooks/`. When other circuits lack Canada’s top-three feed, historical OpenF1 position and race-control records supplement RaceHooks. The importer checks clock alignment across at least three lap boundaries, delays historical updates by an extra second and rejects inconsistent clocks. OpenF1 is used here for recorded sessions only. Run it before building on each deployment or mount the recording privately at runtime. The replay has no effect on live timing or other viewers. The stream may end early. The UI labels the actual last captured lap, and a shorter import cannot overwrite a longer recording. The top three come from timing updates. Locations are estimates. Use Monza for recorded speed, throttle and brake data.
+The importer stores selected fields in ignored server files under `.racehooks/`. When other circuits lack Canada’s top-three feed, historical OpenF1 position and race-control records supplement RaceHooks. The importer checks clock alignment across at least three lap boundaries, delays historical updates by an extra second and rejects inconsistent clocks. OpenF1 is used here for recorded sessions only. Run it before building on each deployment or mount the recording privately at runtime. The replay has no effect on live timing or other viewers. The stream may end early. The UI labels the actual last captured lap, and a shorter import cannot overwrite a longer recording. The top three come from timing updates. Locations are estimates. Use Telemetry for recorded speed, throttle and brake data.
 
 ## Calendar and season archive
 

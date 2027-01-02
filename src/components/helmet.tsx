@@ -1,6 +1,6 @@
 import { useId } from "react";
 
-// Original team-colour illustrations. The number on the shell is the archive rank.
+// Original team-colour illustrations. Use the race number when available, otherwise archive rank.
 export function Helmet({ rank, code }: { rank: number; code: string }) {
   const id = useId().replace(/:/g, "");
   const ref = (key: string) => "url(#" + id + key + ")";

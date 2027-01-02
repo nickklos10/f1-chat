@@ -1,47 +1,47 @@
 import { useEffect, useState } from "react";
 import { type Feed, type LiveResponse, mergeFeed } from "@/lib/timing/feed";
 
+import { circuits, feedPath, type timingRoute } from "@/lib/timing/circuits";
+
 type Update = LiveResponse & { received: number };
-export function useTiming() {
+export function useTiming({
+  race,
+  mode,
+  pass,
+}: ReturnType<typeof timingRoute>) {
   const [live, setLive] = useState<Update>();
   const [replay, setReplay] = useState<Feed>();
   const [error, setError] = useState(false);
-  const [choice, setChoice] = useState<"live" | "replay">(() =>
-    location.hash.includes("?replay")
-      ? "replay"
-      : location.hash.includes("?live")
-        ? "live"
-        : undefined,
-  );
   const [delay, setDelay] = useState(0);
   const [speed, setSpeed] = useState(1);
   const [playing, setPlaying] = useState(
     () => !matchMedia("(prefers-reduced-motion: reduce)").matches,
   );
-  const [elapsed, setElapsed] = useState(() =>
-    location.hash.includes("?replay&pass") ? 136000 : 0,
-  );
+  const [elapsed, setElapsed] = useState(() => (pass ? 136000 : 0));
   const [tick, setTick] = useState(0);
   const [connected, setConnected] = useState(false);
-  const isLive = choice === "live" || (!choice && connected);
+  const isLive = mode === "live" || (!mode && connected);
   const feed = isLive ? live?.feed : replay;
-  const needReplay = !replay && !isLive && (choice === "replay" || !!live);
+  const needReplay = !replay && !isLive && (mode === "replay" || !!live);
   useEffect(() => {
     if (!needReplay) return;
     const controller = new AbortController();
-    fetch("/monza.json", { signal: controller.signal })
+    fetch(feedPath(race), { signal: controller.signal })
       .then((r) => {
         if (!r.ok) throw Error();
         return r.json();
       })
-      .then(setReplay)
+      .then((feed: Feed) => {
+        if (feed.key !== circuits[race].key) throw Error("Mismatched replay");
+        if (!controller.signal.aborted) setReplay(feed);
+      })
       .catch(() => {
         if (!controller.signal.aborted) setError(true);
       });
     return () => controller.abort();
-  }, [needReplay]);
+  }, [needReplay, race]);
   useEffect(() => {
-    if (choice === "replay") {
+    if (mode === "replay") {
       setConnected(false);
       setLive(undefined);
       return;
@@ -97,7 +97,7 @@ export function useTiming() {
       controller.abort();
       clearTimeout(timer);
     };
-  }, [choice]);
+  }, [mode]);
   const duration = replay ? replay.end - replay.start : 300000;
   useEffect(() => {
     if ((!feed && !live?.board?.active) || (!isLive && !playing)) return;
@@ -131,7 +131,6 @@ export function useTiming() {
     time,
     delay,
     setDelay,
-    choose: setChoice,
     stale,
     error,
     playing,

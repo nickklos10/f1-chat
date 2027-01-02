@@ -14,6 +14,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import type { Season } from "@/lib/seasons";
+import { circuits, circuitIds, replayURL } from "@/lib/timing/circuits";
 import { teamColor } from "./rankings";
 
 export function CommandMenu({
@@ -82,14 +83,28 @@ export function CommandMenu({
                   <CornerDownLeft size={15} />
                 </Command.Item>
               ))}
-              <Command.Item
-                value="Italian Grand Prix Monza 2025 replay"
-                onSelect={() => go("#timing?replay")}
-              >
-                <ArrowUpRight size={17} />
-                Monza 2025 replay
-                <CornerDownLeft size={15} />
-              </Command.Item>
+            </Command.Group>
+            <Command.Group heading="Telemetry replays">
+              {circuitIds.map((id) => {
+                const c = circuits[id];
+                return (
+                  <Command.Item
+                    key={id}
+                    value={[
+                      c.country,
+                      c.title,
+                      c.track,
+                      c.year,
+                      "telemetry replay",
+                    ].join(" ")}
+                    onSelect={() => go(replayURL(id))}
+                  >
+                    <ArrowUpRight size={17} />
+                    {c.track} · {c.year}
+                    <CornerDownLeft size={15} />
+                  </Command.Item>
+                );
+              })}
             </Command.Group>
             <Command.Group heading={season.year + " drivers"}>
               {season.drivers.map((d) => (

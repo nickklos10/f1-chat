@@ -1024,3 +1024,69 @@ button.mini-standing {
     gap: 11px;
   }
 }
+
+.driver-archive {
+  margin-top: 12px;
+  font-size: 13px;
+}
+.driver-archive p,
+.driver-archive small,
+.driver-archive section span {
+  color: var(--soft);
+}
+.driver-archive b {
+  color: var(--ink);
+}
+.drive-at {
+  display: flex;
+  gap: 8px;
+  margin: 13px 0 4px;
+}
+.drive-at select,
+.drive-at a {
+  border-radius: 5px;
+  border: 1px solid var(--line);
+  min-width: 0;
+  min-height: 40px;
+  font-weight: 600;
+  font-size: 13px;
+}
+.drive-at select {
+  flex: 1 1 0;
+  padding: 0 8px;
+  background: var(--panel);
+  color: var(--ink);
+}
+.drive-at a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 12px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.drive-at a:hover {
+  background: var(--team);
+  color: #08090c;
+}
+.driver-archive summary {
+  padding: 11px 0 2px;
+  cursor: pointer;
+  font-weight: 550;
+}
+.driver-archive section {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+}
+.driver-archive section span {
+  grid-column: span 2;
+  font-size: 12px;
+}
+.driver-archive small {
+  display: block;
+  margin-top: 9px;
+}

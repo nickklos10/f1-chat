@@ -1,4 +1,8 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef } from "react";
+import dynamic from "next/dynamic";
+import { DriverFocus } from "./driver-focus";
+import type { CameraMode } from "@/lib/timing/scene";
+import "./driver-focus.css";
 import {
   Activity,
   ArrowUp,
@@ -7,7 +11,6 @@ import {
   CloudSun,
   FastForward,
   Flag,
-  History,
   Pause,
   Play,
   Radio,
@@ -27,13 +30,23 @@ import {
 import { trackProjection } from "@/lib/timing/track";
 import { timingAnswer } from "@/lib/timing/engineer";
 import "./timing.css";
+import { CircuitPicker } from "./circuit-picker";
+import { circuits, timingRoute, replayURL } from "@/lib/timing/circuits";
 import { Simulation } from "./simulation";
 import { SessionView, Sources, recordedSession } from "./session-board";
+
+const TrackScene = dynamic(() => import("./track-scene"), {
+  ssr: false,
+  loading: () => (
+    <div className="track-scene scene-loading">Building 3D track…</div>
+  ),
+});
+type View = "map" | CameraMode;
 
 type Clock = ReturnType<typeof useTiming>;
 const notices = {
   unconfigured:
-    "This server has no live credentials configured. Explore the recorded Monza session here while the feed is offline.",
+    "This server has no live credentials configured. Select a recorded race while the feed is offline.",
   credentials:
     "OpenF1 rejected the server credentials. Check the subscription or refresh the access token.",
   inactive:
@@ -192,6 +205,14 @@ function Tower({ grid, pair, pick }: BoardProps) {
             }
             onClick={() => pick(driver.number, 0)}
             aria-pressed={index >= 0}
+            aria-label={
+              "View " +
+              driver.name +
+              " · " +
+              driver.code +
+              " · P" +
+              (e.pos ?? "—")
+            }
             title={driver.name + " · " + driver.team}
           >
             <span>{e.pos ?? "—"}</span>
@@ -213,18 +234,28 @@ function Tower({ grid, pair, pick }: BoardProps) {
         );
       })}
       <small>
-        Select a driver to follow their car. Tyre age includes the current lap.
+        Select a driver for their profile and camera. Tyre age includes the
+        current lap.
       </small>
     </section>
   );
 }
 function Track({
+  clock,
+  view,
+  changeView,
   feed,
   time,
   grid,
   pair,
   pick,
-}: { feed: Feed; time: number } & BoardProps) {
+}: {
+  clock: Clock;
+  view: View;
+  changeView: (v: View) => void;
+  feed: Feed;
+  time: number;
+} & BoardProps) {
   const { trace, project, partial } = useMemo(
     () => trackProjection(feed),
     [feed],
@@ -244,92 +275,127 @@ function Track({
           <Flag />
           {feed.track}
         </h2>
-        <span className="micro">
-          {trace ? "Car positions" : "Building track trace"}
-        </span>
-      </div>
-      <svg
-        viewBox="0 0 650 270"
-        role="img"
-        aria-label="Circuit map based on recorded car locations"
-      >
-        {trace ? (
-          <g fill="none" strokeLinejoin="round">
-            <polygon points={trace} stroke="#565965" strokeWidth={15} />
-            <polygon points={trace} stroke="#292c37" strokeWidth={11} />
-            <polygon
-              points={trace}
-              stroke="#858897"
-              strokeDasharray="4 7"
-              strokeWidth={1}
-            />
-          </g>
+        {clock.isLive ? (
+          <span className="micro">
+            {trace ? "Car positions" : "Building track trace"}
+          </span>
         ) : (
-          partial &&
-          partial.map((p, i) => (
-            <polyline
-              key={i}
-              fill="none"
-              stroke="#6d707b"
-              opacity={0.4}
-              strokeWidth={4}
-              points={p}
-            />
-          ))
+          <div className="race-lenses" role="group" aria-label="Track camera">
+            {(
+              [
+                ["map", "Map"],
+                ["orbit", "3D circuit"],
+                ["chase", "Chase"],
+                ["onboard", "Onboard"],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                aria-pressed={view === id}
+                onClick={() => changeView(id)}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
         )}
-        {marks.map((e) => {
-          const [x, y] = project(e.point);
-          const slot = pair.indexOf(e);
-          const color =
-            slot === 0 ? "var(--a)" : slot === 1 ? "var(--b)" : e.d.color;
-          const offset = (overlap ? slot === 1 : y < 48) ? 26 : -26;
-          return (
-            <g
-              key={e.d.number}
-              transform={"translate(" + x + " " + y + ")"}
-              onClick={() => pick(e.d.number, 0)}
-            >
-              <title>
-                {e.d.code} · {e.car?.[1] ?? "—"} km/h
-              </title>
-              <circle
-                r={slot < 0 ? 5 : 7}
-                fill={color}
-                stroke="#080910"
-                strokeWidth="2"
+      </div>
+      {view !== "map" ? (
+        <TrackScene
+          entry={pair[0]}
+          trace={trace}
+          marker={first}
+          feed={feed}
+          view={view}
+          time={time}
+          playing={clock.playing}
+          speed={clock.speed}
+          back={() => changeView("map")}
+        />
+      ) : (
+        <svg
+          viewBox="0 0 650 270"
+          role="img"
+          aria-label="Circuit map based on recorded car locations"
+        >
+          {trace ? (
+            <g fill="none" strokeLinejoin="round">
+              <polygon points={trace} stroke="#565965" strokeWidth={15} />
+              <polygon points={trace} stroke="#292c37" strokeWidth={11} />
+              <polygon
+                points={trace}
+                stroke="#858897"
+                strokeDasharray="4 7"
+                strokeWidth={1}
               />
-              {slot >= 0 && (
-                <>
-                  <line
-                    y1={Math.sign(offset) * 6}
-                    y2={offset}
-                    stroke={color}
-                    strokeWidth={1.5}
-                  />
-                  <rect
-                    x={-21}
-                    y={offset - 10}
-                    width={42}
-                    height={20}
-                    rx={5}
-                    fill={color}
-                  />
-                  <text
-                    y={offset + 4}
-                    textAnchor="middle"
-                    fontSize="12"
-                    fontWeight={800}
-                    fill="#090a0d"
-                  >
-                    {e.d.code}
-                  </text>
-                </>
-              )}
             </g>
-          );
-        })}
-      </svg>
-      {!marks.length && (
+          ) : (
+            partial &&
+            partial.map((p, i) => (
+              <polyline
+                key={i}
+                fill="none"
+                stroke="#6d707b"
+                opacity={0.4}
+                strokeWidth={4}
+                points={p}
+              />
+            ))
+          )}
+          {marks.map((e) => {
+            const [x, y] = project(e.point);
+            const slot = pair.indexOf(e);
+            const color =
+              slot === 0 ? "var(--a)" : slot === 1 ? "var(--b)" : e.d.color;
+            const offset = (overlap ? slot === 1 : y < 48) ? 26 : -26;
+            return (
+              <g
+                key={e.d.number}
+                transform={"translate(" + x + " " + y + ")"}
+                onClick={() => pick(e.d.number, 0)}
+              >
+                <title>
+                  {e.d.code} · {e.car?.[1] ?? "—"} km/h
+                </title>
+                <circle
+                  r={slot < 0 ? 5 : 7}
+                  fill={color}
+                  stroke="#080910"
+                  strokeWidth="2"
+                />
+                {slot >= 0 && (
+                  <>
+                    <line
+                      y1={Math.sign(offset) * 6}
+                      y2={offset}
+                      stroke={color}
+                      strokeWidth={1.5}
+                    />
+                    <rect
+                      x={-21}
+                      y={offset - 10}
+                      width={42}
+                      height={20}
+                      rx={5}
+                      fill={color}
+                    />
+                    <text
+                      y={offset + 4}
+                      textAnchor="middle"
+                      fontSize="12"
+                      fontWeight={800}
+                      fill="#090a0d"
+                    >
+                      {e.d.code}
+                    </text>
+                  </>
+                )}
+              </g>
+            );
+          })}
+        </svg>
+      )}
+      {view === "map" && !marks.length && (
         <span className="no-locations">Waiting for location samples</span>
       )}
       <div className="race-event">
@@ -540,7 +606,35 @@ function Engineer({
 }
 function Board({ clock: c }: { clock: Clock }) {
   const { feed, time } = c;
-  const [selected, setSelected] = useState<number[]>([]);
+  const [initial] = useState(() => {
+    const params = new URLSearchParams(location.hash.split("?")[1]);
+    const driver =
+      !c.isLive && feed.drivers.find((d) => d.code === params.get("driver"));
+    const requested = params.get("view");
+    const view: View =
+      !c.isLive &&
+      (requested === "chase" ||
+        requested === "orbit" ||
+        requested === "onboard")
+        ? requested
+        : "map";
+    return { driver, view };
+  });
+  const [selected, setSelected] = useState<number[]>(
+    initial.driver ? [initial.driver.number] : [],
+  );
+  const [profile, setProfile] = useState(!!initial.driver);
+  const [view, setView] = useState<View>(initial.view);
+  const panel = useRef<HTMLDivElement>(null);
+  function focusPanel(selector: string) {
+    requestAnimationFrame(() => {
+      const el = panel.current?.querySelector<HTMLElement>(selector);
+      if (!el) return;
+      el.focus({ preventScroll: true });
+      if (window.matchMedia("(max-width:930px)").matches)
+        el.closest("section")?.scrollIntoView({ block: "start" });
+    });
+  }
   const grid = gridAt(feed, time);
   const first = grid.find((e) => e.d.number === selected[0]) || grid[0];
   const second =
@@ -560,6 +654,11 @@ function Board({ clock: c }: { clock: Clock }) {
     else numbers[slot] = driver;
     setSelected(numbers);
   }
+  function inspect(n: number) {
+    pick(n, 0);
+    setProfile(true);
+    focusPanel(".driver-focus button");
+  }
   if (!pair.length) return <p>Waiting for drivers…</p>;
   return (
     <>
@@ -576,7 +675,9 @@ function Board({ clock: c }: { clock: Clock }) {
         </span>
         <b>Lap {Math.max(...grid.map((e) => e.lap || 0)) || "—"}</b>
       </div>
-      <Controls clock={c} />
+      <div className={view !== "map" ? "track-playback" : undefined}>
+        <Controls clock={c} />
+      </div>
       {c.isLive && (c.stale || c.live?.missing?.length > 0) && (
         <p role="status">
           {c.stale
@@ -584,10 +685,39 @@ function Board({ clock: c }: { clock: Clock }) {
             : "Missing updates for " + c.live.missing.join(", ")}
         </p>
       )}
-      <div className="timing-board">
-        <Tower {...{ grid, pair, pick }} />
+      <div className={"timing-board" + (profile ? " focused" : "")} ref={panel}>
+        {profile ? (
+          <DriverFocus
+            key={pair[0].d.number}
+            feed={feed}
+            grid={grid}
+            entry={pair[0]}
+            time={time}
+            live={c.isLive}
+            change={inspect}
+            close={() => {
+              setProfile(false);
+              focusPanel(".tower-row.primary-car");
+            }}
+            follow={
+              c.isLive
+                ? undefined
+                : () => {
+                    setView("chase");
+                    focusPanel(".race-lenses [aria-pressed=true]");
+                  }
+            }
+          />
+        ) : (
+          <Tower grid={grid} pair={pair} pick={inspect} />
+        )}
         <div className="right-stack">
-          <Track {...{ grid, pair, pick, time, feed }} />
+          <Track
+            {...{ grid, pair, time, feed, view }}
+            pick={inspect}
+            changeView={setView}
+            clock={c}
+          />
           <Telemetry {...{ pair, pick, time, drivers: feed.drivers }} />
         </div>
       </div>
@@ -613,52 +743,28 @@ function Board({ clock: c }: { clock: Clock }) {
   );
 }
 export default function Timing() {
-  return new URLSearchParams(location.hash.split("?")[1]).has("simulation") ? (
-    <Simulation />
+  const route = timingRoute(location.hash);
+  return route.simulation ? (
+    <Simulation race={route.simulation} />
   ) : (
-    <RaceTiming />
+    <RaceTiming route={route} />
   );
 }
-function RaceTiming() {
-  const clock = useTiming();
-  const [overview, setOverview] = useState(() =>
-    location.hash.includes("?replay&overview"),
-  );
+function RaceTiming({ route }: { route: ReturnType<typeof timingRoute> }) {
+  const clock = useTiming(route);
+  const [overview, setOverview] = useState(route.overview);
   const board = clock.live?.board;
   const summary = clock.isLive && board?.active;
-  function replay(show: boolean) {
-    setOverview(show);
-    clock.choose("replay");
-  }
   const { isLive, live, feed } = clock;
+  const race = circuits[route.race];
   return (
     <div className="timing">
-      <div className="timing-bar">
-        <h2>Race timing</h2>
-        <div className="feed-switch">
-          <button aria-pressed={!isLive} onClick={() => replay(false)}>
-            <History size={15} />
-            Replay
-          </button>
-          <button aria-pressed={isLive} onClick={() => clock.choose("live")}>
-            <Radio size={16} />
-            Live feed
-          </button>
-        </div>
-      </div>
-      <a className="simulation-link" href="#timing?simulation">
-        RaceHooks · Replay the opening laps with F1GPT →
-      </a>
-      {!isLive && feed && (
-        <button
-          className="snapshot-toggle"
-          onClick={() => setOverview(!overview)}
-        >
-          {overview
-            ? "Recorded overview · Show full telemetry →"
-            : "Show recorded session overview →"}
-        </button>
-      )}
+      <CircuitPicker
+        race={route.race}
+        mode={isLive ? "live" : overview ? "overview" : "telemetry"}
+        active={!!(summary || (isLive && feed))}
+        onOverview={setOverview}
+      />
       {summary ? (
         <SessionView
           key={board.id || board.title}
@@ -675,11 +781,11 @@ function RaceTiming() {
           />
         </>
       ) : feed && (!isLive || live?.state === "active") ? (
-        <Board key={feed.key} clock={clock} />
+        <Board key={feed.key + (isLive ? "live" : "replay")} clock={clock} />
       ) : (
         <div className="instrument waiting">
           <Timer size={42} />
-          <h1>{isLive ? "Live timing" : "Monza replay"}</h1>
+          <h1>{isLive ? "Live timing" : race.track + " replay"}</h1>
           <p>
             {isLive && board
               ? board.hooks === "idle" || board.dash === "idle"
@@ -696,12 +802,9 @@ function RaceTiming() {
           {isLive && (
             <div>
               {board && <Sources board={board} now={clock.liveNow} />}
-              <button className="pill" onClick={() => replay(false)}>
-                Watch the Monza replay
-              </button>
-              <button className="pill" onClick={() => replay(true)}>
-                Explore recorded overview
-              </button>
+              <a className="pill" href={replayURL(route.race)}>
+                Watch the {race.track} replay
+              </a>
             </div>
           )}
         </div>
@@ -716,7 +819,11 @@ function RaceTiming() {
         <p className="timing-source">
           {isLive
             ? "Session updates poll every six seconds."
-            : "Recorded five-minute extract · 2025 Italian GP."}{" "}
+            : "Recorded five-minute extract · " +
+              race.year +
+              " " +
+              race.title +
+              "."}{" "}
           Timing, approximate locations and telemetry from{" "}
           <a href="https://openf1.org/" target="_blank" rel="noreferrer">
             OpenF1
