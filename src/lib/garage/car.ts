@@ -93,7 +93,7 @@ function label(text: string, color: string) {
   return new MeshBasicMaterial({ map, transparent: true, depthWrite: false });
 }
 
-export function buildCar() {
+export function buildCar(raceNumber = "01") {
   const body = new Group();
   const paint = (color: number, metalness = 0.45, roughness = 0.32) =>
     new MeshStandardMaterial({ color, metalness, roughness });
@@ -105,7 +105,7 @@ export function buildCar() {
   const dark = paint(0x030305, 0.01, 0.92),
     stripe = paint(0xffd02f, 0.1);
   const brand = label("F1GPT", "#ffffff"),
-    number = label("  01  ", "#ffffff"),
+    number = label("  " + raceNumber + "  ", "#ffffff"),
     tyre = label("SPEED", "#ffd02f");
   const box = (mat: Material, pos: Point, size: Point) =>
     mesh(body, new BoxGeometry(...size), mat, pos);

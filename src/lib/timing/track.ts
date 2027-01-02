@@ -1,24 +1,44 @@
 import { type Feed, type Point } from "./feed";
 
-// Project along the longest axis of a recorded lap, keeping the same scale on both axes.
-export function trackProjection(feed: Feed) {
-  let trace: Point[] = [];
+// Skip the standing start when possible. The first lap can begin far behind the line.
+export function referenceLap(feed: Feed) {
+  let trace: Point[] = [],
+    best = Infinity,
+    number = 0;
   for (const d of feed.drivers) {
-    if (!d.locations.length) continue;
-    const start = d.locations[0][0],
-      end = d.locations.at(-1)[0];
-    const lap = d.laps.find(
-      ([t, , s]) => s > 10 && t >= start && t + s * 1000 <= end,
-    );
-    if (!lap) continue;
-    const sample = d.locations.filter(
-      ([t]) => t >= lap[0] && t <= lap[0] + lap[2] * 1000,
-    );
-    if (sample.length > 100) {
-      trace = sample;
-      break;
+    for (const [start, lap, seconds] of d.laps) {
+      if (
+        !seconds ||
+        seconds < 10 ||
+        start < d.locations[0]?.[0] ||
+        start + seconds * 1000 > d.locations.at(-1)?.[0]
+      )
+        continue;
+      const line = d.locations.filter(
+        ([t]) => t >= start && t <= start + seconds * 1000,
+      );
+      if (line.length <= 100) continue;
+      const distance = (p: Point, q: Point) =>
+        Math.hypot(p[1] - q[1], p[2] - q[2]);
+      const seam = distance(line[0], line.at(-1));
+      const worst = line.reduce(
+        (m, p, i) => (i ? Math.max(m, distance(p, line[i - 1])) : 0),
+        0,
+      );
+      const score = (lap === 1 ? 500 : 0) + seam + worst;
+      if (score < best) {
+        trace = line;
+        best = score;
+        number = d.number;
+      }
     }
   }
+  return { trace, number };
+}
+
+// Project along the longest axis of a recorded lap, keeping the same scale on both axes.
+export function trackProjection(feed: Feed) {
+  const { trace } = referenceLap(feed);
   const all = trace.length ? trace : feed.drivers.flatMap((d) => d.locations);
   const mean = (fn: (p: Point) => number) =>
     all.reduce((sum, p) => sum + fn(p), 0) / Math.max(1, all.length);

@@ -6,6 +6,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { podiums, type Driver, type Season } from "@/lib/seasons";
+import { DriverArchive, driverRaces, seatNumber } from "./driver-archive";
 import { Helmet } from "./helmet";
 const colors: Record<string, string> = {
   McLaren: "#ff8a23",
@@ -93,6 +94,7 @@ export function Rankings({
   );
   const selected = rows[index];
   const driver = driversView ? drivers[index] : undefined;
+  const replay = driver && driverRaces(driver.code, year)[0];
   const team = driver?.team || selected.name;
   const members = drivers.filter((d) => d.team.includes(team));
   const number = index + 1;
@@ -156,7 +158,7 @@ export function Rankings({
           </div>
           <div key={selected.name} className="illustration">
             <Helmet
-              rank={number}
+              rank={replay ? seatNumber(replay, driver.code) : number}
               code={driver?.code || short(team).slice(0, 3).toUpperCase()}
             />
           </div>
@@ -180,6 +182,13 @@ export function Rankings({
             </div>
             <span>{driver ? short(team) : ""}</span>
           </div>
+          {driver && (
+            <DriverArchive
+              key={year + driver.code}
+              driver={driver}
+              year={year}
+            />
+          )}
           <div className="figures">
             <div>
               <b>{selected.points}</b>

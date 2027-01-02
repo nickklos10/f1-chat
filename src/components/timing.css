@@ -21,7 +21,7 @@
 }
 .timing-bar,
 .feed-switch,
-.feed-switch button,
+.feed-switch :is(a, button),
 .timing-title,
 .transport,
 .weather,
@@ -53,7 +53,7 @@
   border: 1px solid var(--line);
   gap: 2px;
 }
-.feed-switch button {
+.feed-switch :is(a, button) {
   border-radius: 7px;
   color: var(--muted);
   padding: 6px 13px;
@@ -61,13 +61,11 @@
   font-size: 13px;
   gap: 7px;
 }
-.feed-switch button[aria-pressed="true"] {
+.feed-switch :is([aria-pressed="true"], [aria-current="page"]) {
   background: #343843;
   color: white;
 }
-.feed-switch button:first-child[aria-pressed="true"] svg {
-  color: #ffc251;
-}
+
 .timing-title {
   margin: 6px 0 22px;
   gap: 18px;
@@ -562,7 +560,7 @@
   .timing-title b {
     font-size: 15px;
   }
-  .feed-switch button {
+  .feed-switch :is(a, button) {
     font-size: 11px;
     padding: 5px 8px;
     gap: 4px;
@@ -691,7 +689,7 @@
 .feed-switch {
   border-radius: 7px;
 }
-.feed-switch button,
+.feed-switch :is(a, button),
 .transport .play,
 .timing select {
   border-radius: 4px;
@@ -806,22 +804,6 @@
     font-size: 15px;
   }
 }
-.simulation-link,
-.sim-links {
-  display: flex;
-  color: #ffbd70;
-  gap: 18px;
-  margin: 10px 0 16px;
-  font-weight: 600;
-  font-size: 13px;
-}
-.sim-links {
-  margin: 0;
-  color: var(--soft);
-}
-.simulation .timing-title {
-  margin: 24px 0 10px;
-}
 .replay-order {
   display: flex;
   align-items: center;
@@ -870,22 +852,12 @@
   .simulation-radio input {
     font-size: 13px;
   }
-  .sim-links {
-    gap: 9px;
-  }
-  .replay-order,
-  .sim-links,
-  .simulation-link {
+  .replay-order {
     font-size: 12px;
   }
   .replay-order small {
     font-size: 10px;
   }
-}
-.simulation .timing-bar,
-.simulation .sim-links {
-  flex-wrap: wrap;
-  align-items: center;
 }
 .answer-method {
   display: block;
@@ -895,4 +867,382 @@
   letter-spacing: 0.09em;
   color: #ffbd70;
   margin-bottom: 8px;
+}
+
+.timing-bar {
+  margin-bottom: 14px;
+}
+.feed-switch :is(a, button) {
+  min-height: 32px;
+  justify-content: center;
+  white-space: nowrap;
+}
+.feed-switch svg {
+  width: 16px;
+  height: 16px;
+}
+.feed-switch :is(a, button):hover {
+  color: white;
+}
+.feed-switch :is([aria-current="page"], [aria-pressed="true"]) svg {
+  color: #ff7767;
+}
+.circuit-picker {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  margin: 0 0 19px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  overflow: hidden;
+  background: var(--panel);
+}
+.circuit-picker a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1vw, 18px);
+  padding: 12px 4px;
+  color: #cdd0d8;
+}
+.circuit-picker a + a {
+  border-left: 1px solid var(--line);
+}
+.circuit-picker span {
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.circuit-picker small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 450;
+}
+.circuit-picker svg {
+  width: clamp(44px, 4.35vw, 76px);
+  color: #999fac;
+  stroke-width: 1.8;
+}
+.circuit-picker a:hover {
+  background: #1b1e26;
+  color: white;
+}
+.circuit-picker a:hover svg {
+  color: white;
+}
+.circuit-picker [aria-current] {
+  background: #242229;
+  color: white;
+  box-shadow: inset 0 -3px #ff4b39;
+}
+.circuit-picker [aria-current] svg {
+  color: #ff6350;
+  stroke-width: 2.3;
+}
+.circuit-picker a:focus-visible,
+.feed-switch :is(a, button):focus-visible {
+  outline: 2px solid white;
+  outline-offset: -3px;
+}
+@media (max-width: 1220px) {
+  .circuit-picker a {
+    flex-direction: column;
+    gap: 4px;
+    text-align: center;
+    padding: 8px 3px 10px;
+  }
+  .circuit-picker small {
+    margin-top: 1px;
+  }
+  .circuit-picker svg {
+    width: 62px;
+  }
+}
+@media (max-width: 720px) {
+  .timing-bar h2 {
+    display: none;
+  }
+  .feed-switch {
+    width: 100%;
+  }
+  .feed-switch :is(a, button) {
+    flex: 1;
+    padding: 6px 2px;
+    gap: 4px;
+    font-size: 12px;
+    min-height: 36px;
+  }
+  .feed-switch svg {
+    width: 14px;
+    height: 14px;
+  }
+  .timing-bar {
+    margin-bottom: 10px;
+  }
+  .circuit-picker {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin-bottom: 14px;
+  }
+  .circuit-picker a {
+    flex-direction: row;
+    text-align: left;
+    gap: 6px;
+    min-height: 55px;
+  }
+  .circuit-picker a:nth-child(4) {
+    border-left: 0;
+  }
+  .circuit-picker a:nth-child(n + 4) {
+    border-top: 1px solid var(--line);
+  }
+  .circuit-picker svg {
+    width: clamp(38px, 9vw, 55px);
+    stroke-width: 1.5;
+  }
+  .circuit-picker span {
+    font-size: 13px;
+  }
+  .circuit-picker small {
+    font-size: 10px;
+  }
+}
+@media (max-width: 510px) {
+  .circuit-picker a {
+    flex-direction: column;
+    text-align: center;
+    gap: 2px;
+    padding: 5px 1px 8px;
+  }
+  .circuit-picker svg {
+    width: 51px;
+  }
+  .circuit-picker small {
+    font-size: 10px;
+    margin: 0;
+  }
+  .circuit-picker span {
+    font-size: 12px;
+  }
+}
+@media (max-width: 400px) {
+  .feed-switch svg {
+    display: none;
+  }
+  .feed-switch :is(a, button) {
+    font-size: 11.5px;
+  }
+}
+.race-lenses {
+  display: flex;
+  gap: 3px;
+}
+.race-lenses button {
+  border-radius: 4px;
+  padding: 8px 10px;
+  font-weight: 600;
+  font-size: 12px;
+  color: #adb6c6;
+}
+.race-lenses button[aria-pressed="true"] {
+  background: #303747;
+  color: white;
+}
+.race-lenses button:hover {
+  color: white;
+}
+.track-scene {
+  height: clamp(320px, 30vw, 480px);
+  position: relative;
+  isolation: isolate;
+  background: #070f1f;
+  overflow: hidden;
+}
+.track-scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+.track-scene:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(#0007, transparent 25%, transparent 72%, #0008);
+}
+.cam-tag,
+.cam-readout,
+.scene-caption,
+.scene-reset,
+.scene-error {
+  position: absolute;
+  z-index: 1;
+  text-shadow: 0 1px 5px #020308;
+  font-size: 12px;
+  line-height: 1.3;
+}
+.cam-tag,
+.cam-readout,
+.scene-caption {
+  pointer-events: none;
+}
+.cam-tag,
+.cam-readout {
+  left: 16px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-family: var(--data);
+}
+.cam-tag {
+  top: 15px;
+  font-weight: bold;
+}
+.cam-tag b {
+  border-left: 3px solid;
+  padding-left: 9px;
+  font: 700 17px var(--display);
+}
+.cam-tag span {
+  font:
+    500 12px "Public Sans",
+    sans-serif;
+  color: #d5deed;
+}
+.cam-readout {
+  bottom: 11px;
+}
+.cam-readout strong {
+  font: 800 38px/1 var(--headline);
+}
+.cam-readout span {
+  border: 1px solid #ffffff80;
+  border-radius: 4px;
+  padding: 3px 6px;
+}
+.scene-reset,
+.scene-caption {
+  right: 15px;
+}
+.scene-reset {
+  top: 12px;
+  background: #171d28bb;
+  border: 1px solid #ffffff30;
+  border-radius: 5px;
+  padding: 6px 10px;
+}
+.scene-caption {
+  bottom: 15px;
+  color: #d5deed;
+  font-size: 11px;
+}
+.scene-error {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  text-decoration: underline;
+}
+.scene-loading {
+  display: grid;
+  place-items: center;
+}
+@media (max-width: 600px) {
+  .circuit .instrument-head {
+    gap: 2px;
+    flex-wrap: wrap;
+    padding: 8px 10px;
+  }
+  .race-lenses {
+    gap: 1px;
+  }
+  .race-lenses button {
+    font-size: 11px;
+    padding: 9px 7px;
+  }
+  .cam-tag span {
+    display: none;
+  }
+  .track-scene {
+    height: clamp(246px, 73vw, 335px);
+  }
+  .scene-caption {
+    font-size: 10px;
+    max-width: 40%;
+    text-align: right;
+  }
+}
+@media (max-width: 410px) {
+  .timing .circuit .instrument-head h2 {
+    display: none;
+  }
+  .race-lenses {
+    width: 100%;
+  }
+  .race-lenses button {
+    flex: 1;
+    white-space: nowrap;
+  }
+}
+.driver-minimap {
+  position: absolute;
+  z-index: 1;
+  right: 12px;
+  top: 14px;
+  width: 23%;
+  max-width: 154px;
+  filter: drop-shadow(0 2px 6px #000a);
+  pointer-events: none;
+}
+.pedal-hud {
+  font: 500 10px/1.2 var(--data);
+  letter-spacing: 0.025em;
+  display: grid;
+  gap: 4px;
+  margin-left: 5px;
+}
+.pedal-hud div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.pedal-hud i {
+  width: 64px;
+  background: #ffffff44;
+  height: 5px;
+}
+.pedal-hud b {
+  display: block;
+  background: #36efb2;
+  height: 100%;
+}
+.pedal-hud div + div b {
+  background: #ff674e;
+}
+.race-lenses button {
+  text-align: center;
+}
+@media (max-width: 930px) {
+  .track-playback {
+    position: sticky;
+    top: 0;
+    z-index: 3;
+  }
+  .circuit {
+    scroll-margin-top: 138px;
+  }
+  .driver-focus {
+    scroll-margin-top: 138px;
+  }
+}
+@media (max-width: 600px) {
+  .pedal-hud {
+    display: none;
+  }
+  .driver-minimap {
+    width: 29%;
+  }
 }

@@ -1,4 +1,6 @@
-import { isReplayId, replays } from "@/lib/timing/replays";
+import { CircuitPicker } from "./circuit-picker";
+import { replayURL } from "@/lib/timing/circuits";
+import { type ReplayId, replays } from "@/lib/timing/replays";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUp, Pause, Play, RotateCcw } from "lucide-react";
 import type { LiveResponse } from "@/lib/timing/feed";
@@ -90,11 +92,7 @@ function Radio({ frame }: { frame: LiveResponse }) {
   );
 }
 
-export function Simulation() {
-  const choice = new URLSearchParams(location.hash.split("?")[1]).get(
-    "simulation",
-  );
-  const race = isReplayId(choice) ? choice : "canada";
+export function Simulation({ race }: { race: ReplayId }) {
   const [frame, setFrame] = useState<LiveResponse>();
   const [seek, setSeek] = useState(0);
   const [speed, setSpeed] = useState(10);
@@ -139,32 +137,17 @@ export function Simulation() {
   }, [seek, playing, speed, race]);
   return (
     <div className="timing simulation">
-      <div className="timing-bar">
-        <h2>RaceHooks replay</h2>
-        <div className="sim-links">
-          <select
-            aria-label="Replay race"
-            value={race}
-            onChange={(e) => {
-              location.hash = "timing?simulation=" + e.target.value;
-            }}
-          >
-            {Object.entries(replays).map(([id, entry]) => (
-              <option value={id} key={id}>
-                {entry.country} 2026
-              </option>
-            ))}
-          </select>
-          <a href="#timing?replay">Monza</a>
-          <a href="#timing?live">Live feed →</a>
-        </div>
-      </div>
+      <CircuitPicker race={race} mode="pit" />
       {error ? (
         <div className="waiting">
           <h1>{replays[race].country} replay unavailable</h1>
           <p>
             The server needs a local RaceHooks recording. You can still explore
-            the <a href="#timing?replay">Monza replay</a>.
+            the{" "}
+            <a href={replayURL(race)}>
+              {replays[race].country} telemetry replay
+            </a>
+            .
           </p>
         </div>
       ) : !sim ? (

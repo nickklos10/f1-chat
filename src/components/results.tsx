@@ -1,4 +1,4 @@
-import { replays } from "@/lib/timing/replays";
+import { circuits, circuitIds, replayURL } from "@/lib/timing/circuits";
 import { schedule, raceStatus, raceSentence } from "@/lib/calendar";
 import { Rankings, teamColor } from "./rankings";
 import { Classification } from "./classification";
@@ -37,8 +37,7 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
       controller.abort();
     };
   }, [showSchedule]);
-  const replayFor = (title: string) =>
-    Object.entries(replays).find(([, race]) => race.title === title)?.[0];
+
   const rounds = showSchedule ? current.races : races;
   const [view, setView] = useState("Drivers");
   const [pair, setPair] = useState([drivers[0], drivers[1]]);
@@ -79,70 +78,79 @@ export function Results({ season, onYear, ask, calendar, focusCode }: Props) {
             </button>
           </div>
           <div className="panel races">
-            {rounds.map((r, i) => (
-              <details
-                key={r.date}
-                onToggle={(event) => {
-                  const open = event.currentTarget.open;
-                  setExpanded((old) =>
-                    open
-                      ? [...old.filter((n) => n !== i), i]
-                      : old.filter((n) => n !== i),
-                  );
-                }}
-              >
-                <summary>
-                  <span className="round">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <span>
-                    {r.name}
-                    <small>{r.circuit}</small>
-                  </span>
-                  <time dateTime={r.date}>
-                    {raceDate(r.date)}
-                    <span className="race-status" data-status={raceStatus(r)}>
-                      {raceStatus(r)}
+            {rounds.map((r, i) => {
+              const id = circuitIds.find(
+                (k) =>
+                  circuits[k].year === (showSchedule ? schedule.year : year) &&
+                  circuits[k].title === r.name,
+              );
+              return (
+                <details
+                  key={r.date}
+                  onToggle={(event) => {
+                    const open = event.currentTarget.open;
+                    setExpanded((old) =>
+                      open
+                        ? [...old.filter((n) => n !== i), i]
+                        : old.filter((n) => n !== i),
+                    );
+                  }}
+                >
+                  <summary>
+                    <span className="round">
+                      {String(i + 1).padStart(2, "0")}
                     </span>
-                  </time>
-                  <ChevronDown size={17} />
-                </summary>
-                <p className="race-note">{raceSentence(r)}</p>
-                {!showSchedule && year === 2026 && replayFor(r.name) && (
-                  <a
-                    className="race-link"
-                    href={"#timing?simulation=" + replayFor(r.name)}
-                  >
-                    Replay the opening laps →
-                  </a>
-                )}
-                {!showSchedule && expanded.includes(i) && (
-                  <Classification
-                    year={year}
-                    round={i + 1}
-                    drivers={drivers}
-                    order={races[i].results}
-                  />
-                )}
-                {!showSchedule && (
-                  <button
-                    className="action pill"
-                    onClick={() =>
-                      ask(
-                        "Who finished on the podium at the " +
-                          year +
-                          " " +
-                          r.name +
-                          "?",
-                      )
-                    }
-                  >
-                    Ask F1GPT
-                    <ArrowUpRight size={16} />
-                  </button>
-                )}
-              </details>
-            ))}
+                    <span>
+                      {r.name}
+                      <small>{r.circuit}</small>
+                    </span>
+                    <time dateTime={r.date}>
+                      {raceDate(r.date)}
+                      <span className="race-status" data-status={raceStatus(r)}>
+                        {raceStatus(r)}
+                      </span>
+                    </time>
+                    <ChevronDown size={17} />
+                  </summary>
+                  <p className="race-note">{raceSentence(r)}</p>
+                  {id && (
+                    <a className="race-link" href={replayURL(id)}>
+                      Watch telemetry →
+                    </a>
+                  )}
+                  {id && id !== "monza" && (
+                    <a className="race-link" href={"#timing?simulation=" + id}>
+                      Open pit wall →
+                    </a>
+                  )}
+                  {!showSchedule && expanded.includes(i) && (
+                    <Classification
+                      year={year}
+                      round={i + 1}
+                      drivers={drivers}
+                      order={races[i].results}
+                    />
+                  )}
+                  {!showSchedule && (
+                    <button
+                      className="action pill"
+                      onClick={() =>
+                        ask(
+                          "Who finished on the podium at the " +
+                            year +
+                            " " +
+                            r.name +
+                            "?",
+                        )
+                      }
+                    >
+                      Ask F1GPT
+                      <ArrowUpRight size={16} />
+                    </button>
+                  )}
+                </details>
+              );
+            })}
           </div>
         </>
       ) : (

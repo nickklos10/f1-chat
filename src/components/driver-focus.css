@@ -1,0 +1,186 @@
+.driver-focus {
+  min-width: 0;
+  font-size: 13px;
+}
+.driver-focus .instrument-head {
+  padding: 4px 12px;
+}
+.driver-focus .instrument-head div,
+.driver-focus button {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.driver-focus .instrument-head button {
+  min-height: 36px;
+  padding: 0 5px;
+  font-weight: 600;
+}
+.driver-focus .instrument-head svg {
+  display: block;
+  width: 17px;
+  height: 17px;
+}
+.driver-focus button:hover {
+  color: var(--team);
+}
+.driver-hero {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  min-height: 172px;
+  padding: 17px 16px;
+  overflow: hidden;
+  background:
+    radial-gradient(
+      ellipse at 95% 55%,
+      color-mix(in srgb, var(--team) 32%, transparent),
+      transparent 60%
+    ),
+    linear-gradient(
+      115deg,
+      #101116 0 65%,
+      #ffffff08 65% 68%,
+      transparent 68% 70%,
+      #ffffff08 70% 91%,
+      transparent 91%
+    );
+  border-bottom: 2px solid var(--team);
+}
+.driver-hero > div {
+  width: 60%;
+}
+.driver-hero b {
+  color: var(--team);
+  letter-spacing: 0.035em;
+}
+.timing .driver-focus .driver-hero h2 {
+  font: 800 clamp(30px, 2.7vw, 45px)/0.99 var(--headline);
+  margin: 7px 0;
+  text-transform: uppercase;
+  text-wrap: balance;
+}
+.driver-hero span,
+.driver-credit {
+  color: #c0c5d0;
+  font-size: 12px;
+}
+.driver-hero button {
+  margin-top: 14px;
+  border: 1px solid #ffffff40;
+  background: #12151dbb;
+  padding: 8px 10px;
+  border-radius: 4px;
+  font-weight: 650;
+}
+.driver-hero .helmet {
+  position: absolute;
+  right: -3%;
+  width: 48%;
+  height: 91%;
+  z-index: -1;
+}
+.driver-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: 0;
+}
+.driver-metrics div {
+  padding: 13px 15px;
+  border-bottom: 1px solid var(--line);
+}
+.driver-metrics dt,
+.driver-mate span,
+.split-line:first-of-type,
+.driver-credit {
+  color: var(--muted);
+  font-size: 12px;
+}
+.driver-metrics dd {
+  font-weight: 650;
+  font-size: 16px;
+  margin: 4px 0 0;
+}
+.driver-mate,
+.focus-block {
+  width: 100%;
+  padding: 13px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.driver-mate span {
+  margin-right: auto;
+}
+.focus-block h3,
+.focus-block button {
+  font-weight: 650;
+  font-size: 14px;
+  line-height: 1.35;
+}
+.focus-block button {
+  width: 100%;
+  justify-content: space-between;
+}
+.focus-block button span {
+  font-size: 12px;
+  color: var(--team);
+}
+.focus-block ol {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 20px;
+  margin: 12px 0;
+}
+.focus-block li {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+}
+.focus-block p,
+.driver-credit {
+  font-size: 12px;
+  line-height: 1.45;
+  margin-top: 7px;
+}
+.driver-credit {
+  margin: 12px 16px;
+}
+.split-line {
+  display: grid;
+  grid-template-columns: 0.65fr repeat(3, 1fr) 1.3fr;
+  text-align: right;
+  font: 12px var(--data);
+  margin-top: 8px;
+}
+.split-line > *:first-child {
+  text-align: left;
+}
+@media (max-width: 930px) {
+  .timing-board.focused .right-stack {
+    grid-row: auto;
+  }
+  .driver-focus,
+  .circuit {
+    scroll-margin-top: 84px;
+  }
+}
+@media (max-width: 500px) {
+  .driver-metrics div {
+    padding: 10px 8px;
+  }
+  .driver-metrics dd {
+    font-size: 14px;
+  }
+  .driver-hero > div {
+    width: 64%;
+  }
+  .driver-hero .helmet {
+    width: 43%;
+  }
+  .driver-mate b {
+    font-size: 11px;
+  }
+  .split-line {
+    font-size: 11px;
+  }
+}

@@ -140,13 +140,3 @@
     width: 100%;
   }
 }
-.snapshot-toggle {
-  color: #c2c8d2;
-  font-size: 13px;
-  display: block;
-  margin: 0 0 10px;
-}
-.snapshot-toggle:hover {
-  color: white;
-  text-decoration: underline;
-}
