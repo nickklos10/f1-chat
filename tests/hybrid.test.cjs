@@ -210,6 +210,18 @@ test("use the actual top three rather than driver list order", () => {
     "japan",
   )(100);
   assert.match(
+    hybridTiming("Is BBB ahead of CCC?", snapshot).local,
+    /No.*BBB .*P3.*behind CCC .*P2/,
+  );
+  assert.match(
+    hybridTiming("Are P1 and P2 on the same team?", snapshot).local,
+    /different teams/,
+  );
+  assert.match(
+    hybridTiming("Which team do P1 and P3 share?", snapshot).local,
+    /both drive for Team A/,
+  );
+  assert.match(
     hybridTiming("Who splits the Team A cars?", snapshot).local,
     /CCC Team B.*AAA and BBB/,
   );

@@ -348,7 +348,7 @@
     "ms": 480000,
     "question": "Latest race control bulletin",
     "checks": [
-      "10.second"
+      "10[ -]?s\\b|10.second"
     ]
   },
   {
@@ -782,9 +782,12 @@
     "ms": 30000,
     "question": "After rewinding, is Norris ahead of Leclerc? Name both positions.",
     "checks": [
-      "NOR",
-      "LEC",
+      "NOR.{0,35}(?:P3|third|3rd)",
+      "LEC.{0,35}(?:P2|second|2nd)",
       "\\bno\\b|behind"
+    ],
+    "forbid": [
+      "inconsistent|contradict|NOR.{0,12}(?:1st|P1|first)"
     ]
   },
   {
@@ -795,6 +798,9 @@
       "LEC",
       "HAM",
       "Ferrari"
+    ],
+    "forbid": [
+      "do not share|different teams|don.t share"
     ]
   },
   {
@@ -1035,7 +1041,7 @@
     "ms": 690000,
     "question": "Describe the latest ruling on Hamilton and the offence.",
     "checks": [
-      "5.second|five.second",
+      "5[ -]?s\\b|5.second|five.second",
       "false start|before signal"
     ]
   },

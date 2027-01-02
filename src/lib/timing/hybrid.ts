@@ -193,7 +193,12 @@ export function evidenceFor(b: SessionBoard, r: LiveResponse) {
     flag: b.flag,
     weather: b.weather,
     topThree: r.simulation?.top,
-    drivers: b.drivers?.map((d) => [d.number, d.code, d.name, d.team]),
+    rosterByCarNumber: Object.fromEntries(
+      (b.drivers || []).map((d) => [
+        "car " + d.number,
+        [d.code, d.name, d.team],
+      ]),
+    ),
     newestMessagesFirst: b.messages
       ?.slice(0, 5)
       .map((m) => ({ announcedLap: m.lap, text: plain(m.text) })),
@@ -258,6 +263,84 @@ export function hybridTiming(question: string, r: LiveResponse) {
       (s) => s && words(bare, s),
     ),
   );
+  // The roster is keyed by car number. Only explicit classification data
+  // establishes a position. Resolve both operands before comparing them.
+  if (sim && top.length === 3 && new Set(top).size === 3) {
+    const ranked = top.map((code) => roster.find((d) => d.code === code));
+    const relative = q.match(/\bis (.+?) (ahead of|behind) (.+)$/);
+    if (relative && !/\b(gap|seconds|pace|why|lap|faster|slower)\b/.test(q)) {
+      const find = (side: string) =>
+        ranked.findIndex(
+          (d) =>
+            d &&
+            [d.code, d.name?.split(" ").at(-1), "car " + d.number].some(
+              (term) => term && words(side, term),
+            ),
+        );
+      const x = find(relative[1]),
+        y = find(relative[3]);
+      if (x >= 0 && y >= 0 && x !== y) {
+        const ahead = x < y;
+        return respond(
+          ((relative[2] === "ahead of") === ahead ? "Yes" : "No") +
+            " · " +
+            top[x] +
+            " (P" +
+            (x + 1) +
+            ") is " +
+            (ahead ? "ahead of" : "behind") +
+            " " +
+            top[y] +
+            " (P" +
+            (y + 1) +
+            ").",
+        );
+      }
+    }
+    const positions = Array.from(q.matchAll(/\bp([123])\b/g), (m) =>
+      Number(m[1]),
+    );
+    if (
+      positions.length === 2 &&
+      positions[0] !== positions[1] &&
+      /\b(teams?|constructors?)\b/.test(q) &&
+      !/\b(why|pace|pit|gap)\b/.test(q)
+    ) {
+      const [a, b] = positions.map((p) => ranked[p - 1]);
+      if (a?.team && b?.team) {
+        const shared = a.team === b.team;
+        return respond(
+          "P" +
+            positions[0] +
+            " " +
+            a.code +
+            " and P" +
+            positions[1] +
+            " " +
+            b.code +
+            (shared
+              ? " both drive for " + plain(a.team)
+              : " drive for different teams · " +
+                plain(a.team) +
+                " and " +
+                plain(b.team) +
+                " respectively") +
+            ".",
+        );
+      }
+    }
+    if (
+      /\b(top three|top 3)\b/.test(q) &&
+      /\b(teams?|constructors?)\b/.test(q) &&
+      /\brepresented\b/.test(q) &&
+      ranked.every((d) => d?.team)
+    )
+      return respond(
+        ranked
+          .map((d, i) => "P" + (i + 1) + " " + d.code + " · " + plain(d.team))
+          .join(", ") + ".",
+      );
+  }
   if (
     /\b(delet\w*|removed|invalidated)\b/.test(q) &&
     named.length === 1 &&
