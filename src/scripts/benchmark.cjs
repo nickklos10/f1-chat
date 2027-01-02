@@ -107,6 +107,7 @@ async function baseline(plan, name, signal, claude, cache) {
   )
     throw Error("Unsupported cache write pricing");
   return {
+    resolvedModel: result.model,
     answer: claude
       ? result.content
           .filter((c) => c.type === "text")
@@ -139,6 +140,7 @@ async function candidate(plan, signal) {
     metadata = await result.providerMetadata;
   return {
     answer,
+    resolvedModel: (await result.response)?.modelId,
     finish: await result.finishReason,
     input: usage.promptTokens,
     output: usage.completionTokens,
@@ -241,6 +243,22 @@ function summarize(rows) {
   }
   return { totals, comparisons };
 }
+function benchmarkPrices() {
+  const prices = {
+    f1: {
+      ...rates("F1", "gpt-6-luna", 0.1, 0.01, 0.5),
+      embedding: Number(process.env.EMBEDDING_INPUT_USD || 0.02),
+    },
+    openai: { ...rates("OPENAI_BASE", "gpt-5.4", 2.5, 0.25, 15), embedding: 0 },
+    claude: {
+      ...rates("CLAUDE_BASE", "claude-sonnet-4-6", 3, 0.3, 15),
+      embedding: 0,
+    },
+  };
+  if (!Number.isFinite(prices.f1.embedding) || prices.f1.embedding < 0)
+    throw Error("Invalid embedding price");
+  return prices;
+}
 async function main(args) {
   const { values } = parseArgs({
     args,
@@ -260,19 +278,7 @@ async function main(args) {
     throw Error(
       "--paid requires OPENAI_API_KEY and ANTHROPIC_API_KEY. No comparison was started.",
     );
-  const prices = {
-    f1: {
-      ...rates("F1", "gpt-6-luna", 0.1, 0.01, 0.5),
-      embedding: Number(process.env.EMBEDDING_INPUT_USD || 0.02),
-    },
-    openai: { ...rates("OPENAI_BASE", "gpt-5.4", 2.5, 0.25, 15), embedding: 0 },
-    claude: {
-      ...rates("CLAUDE_BASE", "claude-sonnet-4-6", 3, 0.3, 15),
-      embedding: 0,
-    },
-  };
-  if (!Number.isFinite(prices.f1.embedding) || prices.f1.embedding < 0)
-    throw Error("Invalid embedding price");
+  const prices = benchmarkPrices();
   const cases = JSON.parse(readFileSync(values.cases, "utf8"));
   if (!Array.isArray(cases) || !cases.length)
     throw Error("Expected a non-empty array of questions");
@@ -389,7 +395,15 @@ async function main(args) {
     ...summarize(rows),
   };
 }
-module.exports = { main, cost, summarize, reviewPairs };
+module.exports = {
+  main,
+  cost,
+  summarize,
+  reviewPairs,
+  benchmarkPrices,
+  candidate,
+  baseline,
+};
 if (require.main === module) {
   require("dotenv").config({ path: ".env.local" });
   main(process.argv.slice(2))

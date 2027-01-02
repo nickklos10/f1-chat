@@ -3,10 +3,11 @@ const { decodeEvent, channels, decodeDash } = require("../lib/timing/session");
 const { makeReplay } = require("../lib/timing/simulation");
 const fs = require("node:fs");
 const { setTimeout: wait } = require("node:timers/promises");
-const sessionId = "2026-canada_r";
-const file = ".racehooks/canada.json";
-async function run() {
-  const { token, call } = await require("./racehooks.cjs")();
+const { replays, isReplayId } = require("../lib/timing/replays");
+async function capture(id, { token, call }) {
+  const sessionId = "2026-" + id + "_r";
+  const file = ".racehooks/" + id + ".json";
+  console.log("Importing", sessionId);
   const status = () => call("/simulate/status?session=" + sessionId);
   let check = await status();
   if (check.status !== "ready") {
@@ -24,9 +25,11 @@ async function run() {
     sinks: "visual",
     token,
   });
+  const limit = new AbortController();
+  let start;
   const r = await fetch(url, {
     redirect: "error",
-    signal: AbortSignal.timeout(520000),
+    signal: AbortSignal.any([limit.signal, AbortSignal.timeout(145000)]),
   });
   if (!r.ok || !r.headers.get("content-type")?.includes("text/event-stream"))
     throw Error("Stream unavailable");
@@ -56,12 +59,21 @@ async function run() {
           .map((d) => [Number(d.driver), Math.round(d.x), Math.round(d.y)])
           .filter((row) => row.every(Number.isFinite)),
       };
+    if (patch?.status === "started" && !start) start = t;
+    // Bound build time, server memory and stored fields to the opening 12 minutes.
+    if (start && t > start + 720000) {
+      limit.abort();
+      return;
+    }
     if (patch) rows.push([t, patch]);
+  }).catch((error) => {
+    if (!limit.signal.aborted) throw error;
   });
-  const { duration, lastLap } = makeReplay(rows)(0).simulation;
+  await require("./openf1-replay.cjs").enrich(rows, id);
+  const { duration, lastLap } = makeReplay(rows, id)(0).simulation;
   if (
     fs.existsSync(file) &&
-    makeReplay(JSON.parse(fs.readFileSync(file, "utf8")))(0).simulation
+    makeReplay(JSON.parse(fs.readFileSync(file, "utf8")), id)(0).simulation
       .duration > duration
   ) {
     console.log("Keeping the longer local recording.");
@@ -80,6 +92,13 @@ async function run() {
       Math.floor(duration / 1000) +
       " seconds). Restart the app to load the recording.",
   );
+}
+async function run() {
+  const requested = process.argv.slice(2);
+  const ids = requested.length ? requested : Object.keys(replays);
+  if (!ids.every(isReplayId)) throw Error("Unknown race");
+  const client = await require("./racehooks.cjs")();
+  for (const id of new Set(ids)) await capture(id, client);
 }
 run().catch(() => {
   console.error(

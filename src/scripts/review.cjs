@@ -21,10 +21,13 @@ function grade(report, review) {
     const row = report.rows.find(
       (r) => r.case === key.case && r.trial === key.trial,
     );
+    const side = key.hybrid ?? key.luna ?? key.candidate;
+    const candidate = key.hybrid ? row?.hybrid : key.luna ? row?.luna : row?.f1;
     if (
-      !row ||
-      row.f1.answer !== (key.candidate === "A" ? A : B) ||
-      row[key.provider].answer !== (key.candidate === "A" ? B : A)
+      !candidate ||
+      !["A", "B"].includes(side) ||
+      candidate.answer !== (side === "A" ? A : B) ||
+      row[key.provider]?.answer !== (side === "A" ? B : A)
     )
       throw Error("Answer text changed during review");
     if (!preference) continue;
@@ -35,7 +38,7 @@ function grade(report, review) {
         ? "ties"
         : preference === "neither"
           ? "neither"
-          : preference === key.candidate
+          : preference === side
             ? "wins"
             : "losses";
     scores[key.provider][outcome]++;

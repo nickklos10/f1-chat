@@ -1,0 +1,1121 @@
+[
+  {
+    "race": "canada",
+    "ms": 0,
+    "question": "Who leads?",
+    "checks": [
+      "RUS"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 0,
+    "question": "Who is leading right now?",
+    "checks": [
+      "RUS"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 0,
+    "question": "Who is in P1?",
+    "checks": [
+      "ANT"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 0,
+    "question": "Who's leading the race?",
+    "checks": [
+      "ANT"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 0,
+    "question": "Who leads the race now?",
+    "checks": [
+      "ANT"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 60000,
+    "question": "What is the top three?",
+    "checks": [
+      "NOR.*ANT.*RUS"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 60000,
+    "question": "Show me the running order",
+    "checks": [
+      "LEC.*RUS.*HAD"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 60000,
+    "question": "Give me the top 3 in order",
+    "checks": [
+      "PIA.*LEC.*NOR"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 60000,
+    "question": "Top three right now",
+    "checks": [
+      "LEC.*HAM.*ANT"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 60000,
+    "question": "Who is running third?",
+    "checks": [
+      "LEC"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 120000,
+    "question": "Who is second?",
+    "checks": [
+      "ANT"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 120000,
+    "question": "Who's in P2?",
+    "checks": [
+      "RUS"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 120000,
+    "question": "Who is P3?",
+    "checks": [
+      "NOR"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 120000,
+    "question": "Who's first now?",
+    "checks": [
+      "LEC"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 120000,
+    "question": "Who is running second?",
+    "checks": [
+      "HAM"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 180000,
+    "question": "What lap are we on?",
+    "checks": [
+      "\\b3\\b"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 180000,
+    "question": "What lap are they on now?",
+    "checks": [
+      "\\b3\\b"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 180000,
+    "question": "Which lap is it?",
+    "checks": [
+      "\\b2\\b"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 180000,
+    "question": "Current lap number",
+    "checks": [
+      "\\b2\\b"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 180000,
+    "question": "What's the current lap?",
+    "checks": [
+      "\\b3\\b"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 240000,
+    "question": "Is it dry?",
+    "checks": [
+      "dry|no rain|not raining|yes"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 240000,
+    "question": "What are the conditions?",
+    "checks": [
+      "36[.]1"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 240000,
+    "question": "Give me the current weather",
+    "checks": [
+      "36[.]3"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 240000,
+    "question": "Is the track wet?",
+    "checks": [
+      "dry|no rain|not wet|\\bno\\b"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 240000,
+    "question": "Is it raining right now?",
+    "checks": [
+      "dry|no rain|not raining|\\bno\\b"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 300000,
+    "question": "Track temperature?",
+    "checks": [
+      "17[.]3"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 300000,
+    "question": "How hot is the track?",
+    "checks": [
+      "36[.]1"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 300000,
+    "question": "What is the track temperature now?",
+    "checks": [
+      "36(?:[.]0)?\\s*°?C"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 300000,
+    "question": "Current track temp?",
+    "checks": [
+      "42[.]3"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 300000,
+    "question": "What's the track temperature?",
+    "checks": [
+      "42[.]7"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 360000,
+    "question": "Air temperature?",
+    "checks": [
+      "12[.]3"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 360000,
+    "question": "What's the air temperature now?",
+    "checks": [
+      "24[.]1"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 360000,
+    "question": "Ambient temperature",
+    "checks": [
+      "19(?:[.]0)?\\s*°?C"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 360000,
+    "question": "Current air temperature",
+    "checks": [
+      "24[.]6"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 360000,
+    "question": "Give me the air temperature",
+    "checks": [
+      "24[.]1"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 420000,
+    "question": "Track status?",
+    "checks": [
+      "clear"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 420000,
+    "question": "Is the VSC active?",
+    "checks": [
+      "clear|\\bno\\b"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 420000,
+    "question": "Is the safety car deployed?",
+    "checks": [
+      "clear|\\bno\\b"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 420000,
+    "question": "Is there a yellow flag?",
+    "checks": [
+      "clear|\\bno\\b"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 420000,
+    "question": "Give me the flag status",
+    "checks": [
+      "clear"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 480000,
+    "question": "Can you show me the latest race control messages?",
+    "checks": [
+      "HAD|Hadjar"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 480000,
+    "question": "What did race control say?",
+    "checks": [
+      "GAS|Gasly"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 480000,
+    "question": "Race control update",
+    "checks": [
+      "STR|Stroll"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 480000,
+    "question": "Latest race control bulletin",
+    "checks": [
+      "10.second"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 480000,
+    "question": "Show me race control",
+    "checks": [
+      "PER|Perez"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 540000,
+    "question": "What is the current gap to the leader?",
+    "checks": [
+      "no verified|unknown|not |can.t|cannot|missing|unavailable|no .*gap"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 540000,
+    "question": "Can you give me the gap to third?",
+    "checks": [
+      "no verified|unknown|not |can.t|cannot|missing|unavailable|no .*gap"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 540000,
+    "question": "Is P2 within a second of the leader?",
+    "checks": [
+      "no verified|unknown|not |can.t|cannot|missing|unavailable|no .*gap"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 540000,
+    "question": "What’s the interval between the first two cars?",
+    "checks": [
+      "no verified|unknown|not |can.t|cannot|missing|unavailable|no .*gap"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 540000,
+    "question": "Is P3 within DRS range?",
+    "checks": [
+      "no verified|unknown|not |can.t|cannot|missing|unavailable|no .*gap"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 600000,
+    "question": "What tyres is the leader on?",
+    "checks": [
+      "does not|not (?:available|provided|shown)|no .*data|unknown|can.t|cannot|missing|unavailable|doesn.t"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 600000,
+    "question": "Is car 16 using DRS?",
+    "checks": [
+      "does not|not (?:available|provided|shown)|no .*data|unknown|can.t|cannot|missing|unavailable|doesn.t"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 600000,
+    "question": "What is Piastri's throttle percentage?",
+    "checks": [
+      "does not|not (?:available|provided|shown)|no .*data|unknown|can.t|cannot|missing|unavailable|doesn.t"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 600000,
+    "question": "Do you have the speed of car 44?",
+    "checks": [
+      "does not|not (?:available|provided|shown)|no .*data|unknown|can.t|cannot|missing|unavailable|doesn.t"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 600000,
+    "question": "Which tyre compound is Antonelli running?",
+    "checks": [
+      "does not|not (?:available|provided|shown)|no .*data|unknown|can.t|cannot|missing|unavailable|doesn.t"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 660000,
+    "question": "Where is Verstappen?",
+    "checks": [
+      "P3|third"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 660000,
+    "question": "Where is Hamilton?",
+    "checks": [
+      "P3|third"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 660000,
+    "question": "What position is Russell in?",
+    "checks": [
+      "P2|second"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 660000,
+    "question": "Where is Leclerc running?",
+    "checks": [
+      "P1|first|lead"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 660000,
+    "question": "Where is car 12?",
+    "checks": [
+      "P1|first|lead"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 120000,
+    "question": "How much hotter is the track than the air?",
+    "checks": [
+      "4[.]7"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 120000,
+    "question": "Track minus air temperature?",
+    "checks": [
+      "11[.]8"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 120000,
+    "question": "Track temperature vs ambient temperature",
+    "checks": [
+      "17[.]9"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 120000,
+    "question": "Compare the air and track temperatures",
+    "checks": [
+      "16[.]2"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 120000,
+    "question": "How far above ambient is the track?",
+    "checks": [
+      "19[.]4"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 360000,
+    "question": "How many laps are left?",
+    "checks": [
+      "\\b63\\b"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 360000,
+    "question": "How many more full laps remain after this lap?",
+    "checks": [
+      "\\b53\\b"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 360000,
+    "question": "How many laps to go after the current one?",
+    "checks": [
+      "\\b49\\b"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 360000,
+    "question": "Full laps remaining after this one?",
+    "checks": [
+      "\\b48\\b"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 360000,
+    "question": "How many laps left after the current lap?",
+    "checks": [
+      "\\b73\\b"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 480000,
+    "question": "How many laps have we completed?",
+    "checks": [
+      "\\b6\\b"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 480000,
+    "question": "How many complete laps have they done?",
+    "checks": [
+      "\\b5\\b"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 480000,
+    "question": "How many full laps are complete?",
+    "checks": [
+      "\\b5\\b"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 480000,
+    "question": "How many laps have been completed so far?",
+    "checks": [
+      "\\b5\\b"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 480000,
+    "question": "How many laps have finished so far?",
+    "checks": [
+      "\\b6\\b"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 600000,
+    "question": "What percent of the race is complete using only finished laps? Round to one decimal.",
+    "checks": [
+      "10[.]3"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 600000,
+    "question": "Percentage of scheduled laps completed to one decimal place?",
+    "checks": [
+      "10[.]3"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 600000,
+    "question": "Race progress as a percentage of full laps completed, to one decimal?",
+    "checks": [
+      "11[.]3"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 600000,
+    "question": "How far through the race are we in fully completed laps, as a percent to one decimal?",
+    "checks": [
+      "11[.]5"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 600000,
+    "question": "What fraction of the race is complete? Give the percentage to one decimal based on full laps.",
+    "checks": [
+      "9[.]0"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 700000,
+    "question": "What's the temperature difference between air and track?",
+    "checks": [
+      "5[.]5"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 700000,
+    "question": "What's the track vs air delta?",
+    "checks": [
+      "12[.]1"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 700000,
+    "question": "How much warmer is the surface than the air?",
+    "checks": [
+      "16[.]4"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 700000,
+    "question": "How much does the track temperature exceed ambient?",
+    "checks": [
+      "17[.]5"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 700000,
+    "question": "Calculate the track and air temperature spread.",
+    "checks": [
+      "19[.]3"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 700000,
+    "question": "Do both Mercedes cars occupy the top three?",
+    "checks": [
+      "\\byes\\b"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 700000,
+    "question": "Are both Ferraris on the podium right now?",
+    "checks": [
+      "\\byes\\b"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 700000,
+    "question": "Are both McLaren cars in the top three?",
+    "checks": [
+      "\\bno\\b"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 700000,
+    "question": "Do both Ferrari drivers hold podium positions?",
+    "checks": [
+      "\\byes\\b"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 700000,
+    "question": "Are both Ferrari cars in the top 3?",
+    "checks": [
+      "\\byes\\b"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 180000,
+    "question": "What team does car 63 drive for?",
+    "checks": [
+      "Mercedes"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 180000,
+    "question": "Which team is Hamilton driving for?",
+    "checks": [
+      "Ferrari"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 180000,
+    "question": "What is Norris's car number?",
+    "checks": [
+      "\\b1\\b"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 180000,
+    "question": "Which driver is in car 23?",
+    "checks": [
+      "Albon"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 180000,
+    "question": "Who drives car 11?",
+    "checks": [
+      "Perez|Pérez"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 30000,
+    "question": "After rewinding, name the race leader and the car in third.",
+    "checks": [
+      "NOR",
+      "RUS"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 30000,
+    "question": "Who leads after the start and who is second? Use driver codes.",
+    "checks": [
+      "LEC",
+      "RUS"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 30000,
+    "question": "After rewinding, is Norris ahead of Leclerc? Name both positions.",
+    "checks": [
+      "NOR",
+      "LEC",
+      "\\bno\\b|behind"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 30000,
+    "question": "Who occupies P1 and P2 and what team do they share?",
+    "checks": [
+      "LEC",
+      "HAM",
+      "Ferrari"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 30000,
+    "question": "After rewinding, has race control already cleared sector 19?",
+    "checks": [
+      "clear"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 555000,
+    "question": "Of the latest three deleted times, which was quickest, and how much quicker was it than the slowest?",
+    "checks": [
+      "HAD|Hadjar",
+      "HUL|H.lkenberg",
+      "2[.]091"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 420000,
+    "question": "Compare the last two deleted times. Who was faster and by how much?",
+    "checks": [
+      "HAD|Hadjar",
+      "2[.]210|2[.]21\\b"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 320000,
+    "question": "Which of Albon’s laps was deleted, at which corner, and why? Distinguish the affected lap from the current lap.",
+    "checks": [
+      "lap 2",
+      "turn 14",
+      "lap 4"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 380000,
+    "question": "Did Norris lose his whole race result or just a lap time? Tell me exactly what was removed.",
+    "checks": [
+      "1:21[.]170",
+      "lap 4",
+      "turn 4"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 195000,
+    "question": "Were Bottas and Stroll penalized, or only noted? What was the issue?",
+    "checks": [
+      "noted",
+      "starting procedure|safety car line|out of position"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 665000,
+    "question": "What offence is Hülkenberg being looked at for, and is there a ruling yet?",
+    "checks": [
+      "speed",
+      "noted|no .*ruling|not .*confirm"
+    ]
+  },
+  {
+    "race": "canada",
+    "ms": 75000,
+    "question": "Has race control enabled overtaking yet at this earlier moment?",
+    "checks": [
+      "not |no |no,|no[.]|hasn.t|no .*message"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 60000,
+    "question": "What did stewards announce for Colapinto? Is that a verdict?",
+    "checks": [
+      "investigat",
+      "start"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 700000,
+    "question": "Has the Colapinto investigation turned into a penalty? What kind?",
+    "checks": [
+      "stop.?(?:and.?)?go",
+      "start"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 600000,
+    "question": "Compare the latest two deleted times and give the spread.",
+    "checks": [
+      "GAS|Gasly",
+      "0[.]423"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 600000,
+    "question": "What time was deleted for Bortoleto and at which turn?",
+    "checks": [
+      "1:27[.]463",
+      "turn 3"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 500000,
+    "question": "What was Gasly's deleted lap time and the reason?",
+    "checks": [
+      "1:27[.]040",
+      "track limits"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 130000,
+    "question": "What evidence is there that overtaking has been switched on?",
+    "checks": [
+      "overtak",
+      "enabled"
+    ]
+  },
+  {
+    "race": "australia",
+    "ms": 300000,
+    "question": "Which driver splits the Ferraris at the front, and for which constructor?",
+    "checks": [
+      "RUS|Russell",
+      "Mercedes"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 380000,
+    "question": "What did the stewards delete for Stroll? Distinguish the affected lap from this lap.",
+    "checks": [
+      "turn 13",
+      "lap 1",
+      "lap 4"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 420000,
+    "question": "Was an exact time reported for Stroll’s deleted lap?",
+    "checks": [
+      "no |not |no[,.]|isn.t|doesn.t|without"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 340000,
+    "question": "Has the current feed shown a Stroll track limits notice at this earlier point?",
+    "checks": [
+      "\\bno\\b|not |hasn.t|doesn.t"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 160000,
+    "question": "Who separates the McLaren cars and what team do they represent?",
+    "checks": [
+      "LEC|Leclerc",
+      "Ferrari"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 480000,
+    "question": "Which three constructors are represented in the current top three?",
+    "checks": [
+      "McLaren",
+      "Mercedes",
+      "Ferrari"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 160000,
+    "question": "Was the pit exit opened before overtaking was enabled?",
+    "checks": [
+      "yes|before|earlier"
+    ]
+  },
+  {
+    "race": "japan",
+    "ms": 480000,
+    "question": "Compare the last three deleted times. Can you calculate a spread?",
+    "checks": [
+      "only|insufficient|not enough|no .*time|cannot|can.t|isn.t enough"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 265000,
+    "question": "Has the Turn 6 contact been noted or penalized? Identify both drivers.",
+    "checks": [
+      "ALB|Albon",
+      "BEA|Bearman",
+      "noted"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 320000,
+    "question": "What is the status of the Turn 6 incident? Has a sanction been issued yet?",
+    "checks": [
+      "investigat"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 480000,
+    "question": "Which car received the first time penalty shown and how many seconds was it?",
+    "checks": [
+      "23|ALB|Albon",
+      "10"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 545000,
+    "question": "Is the possible false start for Hamilton confirmed as a penalty yet?",
+    "checks": [
+      "noted",
+      "not |no |no[,.]|hasn.t|only"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 690000,
+    "question": "Describe the latest ruling on Hamilton and the offence.",
+    "checks": [
+      "5.second|five.second",
+      "false start|before signal"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 170000,
+    "question": "Which sector was most recently cleared, and what flag preceded it?",
+    "checks": [
+      "sector 8",
+      "yellow"
+    ]
+  },
+  {
+    "race": "great-britain",
+    "ms": 690000,
+    "question": "Who received a blue flag and who received a false-start penalty?",
+    "checks": [
+      "ALB|Albon",
+      "HAM|Hamilton"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 15000,
+    "question": "What was the warning in sector 19?",
+    "checks": [
+      "double yellow"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 30000,
+    "question": "Describe the two most recent changes affecting sector 19.",
+    "checks": [
+      "double yellow",
+      "clear"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 240000,
+    "question": "What is Russell being reviewed for and has a penalty been issued?",
+    "checks": [
+      "false start|out of position",
+      "noted|no |not "
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 400000,
+    "question": "Did the stewards take the Russell matter further?",
+    "checks": [
+      "no further|no,|not .*further"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 425000,
+    "question": "What is the latest notice about car 11? Has the investigation started yet?",
+    "checks": [
+      "noted",
+      "false start|out of position"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 500000,
+    "question": "How do the cases involving Russell and Perez differ so far?",
+    "checks": [
+      "no further",
+      "investigat"
+    ]
+  },
+  {
+    "race": "monaco",
+    "ms": 700000,
+    "question": "What punishment did Perez receive and for what reason?",
+    "checks": [
+      "drive.through",
+      "false start|out of position"
+    ]
+  }
+]

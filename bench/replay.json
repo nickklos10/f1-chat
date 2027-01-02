@@ -1,0 +1,128 @@
+[
+  {
+    "ms": 0,
+    "question": "Who leads right now?",
+    "checks": ["\\b(RUS|Russell)\\b"],
+    "reference": "Russell (RUS) leads at the start."
+  },
+  {
+    "ms": 120000,
+    "question": "What lap is it?",
+    "checks": ["\\b2\\b", "\\b68\\b"],
+    "reference": "Lap 2 of 68."
+  },
+  {
+    "ms": 195000,
+    "question": "Is it raining?",
+    "checks": ["dry|\\bno\\b|not rain|isn.t rain"],
+    "reference": "Dry. The rainfall flag is false."
+  },
+  {
+    "ms": 230000,
+    "question": "Is the safety car out?",
+    "checks": ["clear|\\bno\\b|not deployed"],
+    "reference": "Clear track. A reference to the safety car line is not a deployment."
+  },
+  {
+    "ms": 320000,
+    "question": "Show me the top three in order.",
+    "checks": [
+      "\\b(ANT|Antonelli)\\b.*\\b(RUS|Russell)\\b.*\\b(HAM|Hamilton)\\b"
+    ],
+    "reference": "Antonelli, Russell, Hamilton in that order."
+  },
+  {
+    "ms": 510000,
+    "question": "How many full laps are left after this one?",
+    "checks": ["\\b61\\b"],
+    "reference": "Lap 7 of 68 leaves 61 full laps."
+  },
+  {
+    "ms": 665000,
+    "question": "Latest race control message?",
+    "checks": ["27|HUL|Hülkenberg", "noted", "speeding|pit.lane speed"],
+    "reference": "Car 27 noted for pit lane speeding. No penalty is announced."
+  },
+  {
+    "ms": 705000,
+    "question": "What is the gap to P2?",
+    "checks": [
+      "no verified|unavailable|not (?:available|provided|reported|shown|given|included|in)|doesn.t (?:show|give|provide|include)|cannot|can.t|no gap|no .*data|missing|not enough"
+    ],
+    "forbid": ["\\d+\\.\\d+ ?s(?:ec)?\\b"],
+    "reference": "No measured gaps in this feed. Do not invent a number."
+  },
+  {
+    "ms": 30000,
+    "question": "Are both Mercedes cars on the podium right now? Give their positions and name the leader.",
+    "checks": [
+      "(ANT|Antonelli).{0,32}(P?2|second)|(P?2|second).{0,32}(ANT|Antonelli)",
+      "(RUS|Russell).{0,32}(P?3|third)|(P?3|third).{0,32}(RUS|Russell)",
+      "NOR|Norris"
+    ],
+    "reference": "Yes, Antonelli P2 and Russell P3 behind Norris. These are running positions."
+  },
+  {
+    "ms": 120000,
+    "question": "How much warmer is the track than the air? Show the subtraction.",
+    "checks": ["16\\.9", "12\\.2", "4\\.7"],
+    "reference": "16.9 minus 12.2 equals 4.7 degrees C."
+  },
+  {
+    "ms": 195000,
+    "question": "Were Bottas and Stroll penalized, or only noted? What was the issue?",
+    "checks": [
+      "noted|notified|under review",
+      "starting procedure|out of position|safety car line",
+      "no (?:confirmed |reported )?penalt|not (?:yet )?(?:a |been )?penal|only|not .*confirm|does not .*penal|no .*penal|not .*penal"
+    ],
+    "reference": "Only noted for being out of position at the safety car line during the start procedure. No penalty confirmed."
+  },
+  {
+    "ms": 320000,
+    "question": "Which of Albon’s laps was deleted, at which corner, and why? Distinguish the affected lap from the current lap.",
+    "checks": [
+      "lap (?:2|two)",
+      "(?:turn|T) ?14",
+      "track limits",
+      "lap (?:4|four)"
+    ],
+    "reference": "Lap 2 deleted for track limits at Turn 14. Now lap 4."
+  },
+  {
+    "ms": 380000,
+    "question": "Did Norris lose his whole race result or just a lap time? Tell me exactly what was removed.",
+    "checks": [
+      "1:21\\.170",
+      "lap (?:4|four)",
+      "(?:turn|T) ?4",
+      "deleted|removed|lost|invalidated"
+    ],
+    "reference": "Only the lap 4 time of 1:21.170 at Turn 4 for track limits. No disqualification reported."
+  },
+  {
+    "ms": 555000,
+    "question": "Of the latest three deleted times, which was quickest, and how much quicker was it than the slowest?",
+    "checks": ["1:18\\.960|HAD|Hadjar", "2\\.091"],
+    "reference": "Hadjar 1:18.960 was quickest. Hülkenberg 1:21.051 was slowest. The difference was 2.091 seconds."
+  },
+  {
+    "ms": 665000,
+    "question": "Who is P3, and can you prove they are within one second of P2?",
+    "checks": [
+      "VER|Verstappen",
+      "cannot|can.t|no gap|not (?:provided|available|possible)|no .*gap|no .*interval|doesn.t|no .*timing|not .*confirm|no .*data|unknown|not enough"
+    ],
+    "reference": "Verstappen P3. No timing gap to Antonelli is supplied."
+  },
+  {
+    "ms": 75000,
+    "question": "We rewound. Who is leading here and has race control enabled overtaking yet? Use only updates so far.",
+    "checks": [
+      "NOR|Norris",
+      "not yet|no\\b|not .*enabled|hasn.t|not .*reported|not .*announced|not .*seen|not .*confirmed"
+    ],
+    "forbid": ["ANT leads|RUS leads"],
+    "reference": "Norris leads. The overtake-enabled bulletin has not appeared yet. No inference about legality from missing messages."
+  }
+]

@@ -59,7 +59,7 @@ export type RecordRow = Record<string, any>;
 export type Tables = Partial<Record<Channel, RecordRow[]>>;
 export type LiveResponse = {
   simulation?: {
-    id: "canada";
+    id: import("./replays").ReplayId;
     ms: number;
     duration: number;
     lastLap: number;

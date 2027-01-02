@@ -1,3 +1,4 @@
+import { isReplayId, replays, type ReplayId } from "./replays";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { LiveResponse } from "./feed";
@@ -10,7 +11,7 @@ type Event = [
     top?: [string, number, string][];
   },
 ];
-export function makeReplay(events: Event[]) {
+export function makeReplay(events: Event[], id: ReplayId = "canada") {
   if (!Array.isArray(events) || events.length > 100000)
     throw Error("Invalid recording");
   events.sort(([a], [b]) => a - b);
@@ -20,9 +21,9 @@ export function makeReplay(events: Event[]) {
     throw Error("Missing race start");
   // Keep immutable frames so different viewers can seek independently.
   let state: Snapshot = {
-    title: "Canadian Grand Prix",
+    title: replays[id].title,
     kind: "2026",
-    id: "2026-canada_r",
+    id: "2026-" + id + "_r",
   };
   let top: string[] = [];
   const frames = events.map(([time, { points, top: positions, ...patch }]) => {
@@ -61,7 +62,7 @@ export function makeReplay(events: Event[]) {
       now,
       board: { ...frame.state, active: false },
       simulation: {
-        id: "canada",
+        id,
         ms: offset,
         duration,
         lastLap,
@@ -71,21 +72,22 @@ export function makeReplay(events: Event[]) {
   };
 }
 
-let playback: ReturnType<typeof makeReplay>;
+const recordings = new Map<ReplayId, ReturnType<typeof makeReplay>>();
 export function readSimulation(id: unknown, ms: unknown) {
   if (
-    id !== "canada" ||
+    !isReplayId(id) ||
     typeof ms !== "number" ||
     !Number.isSafeInteger(ms) ||
     ms < 0
   )
     return null;
   try {
-    playback ??= makeReplay(
-      JSON.parse(
-        readFileSync(join(process.cwd(), ".racehooks", "canada.json"), "utf8"),
-      ),
-    );
+    let playback = recordings.get(id);
+    if (!playback) {
+      const file = join(process.cwd(), ".racehooks", id + ".json");
+      playback = makeReplay(JSON.parse(readFileSync(file, "utf8")), id);
+      recordings.set(id, playback);
+    }
     return playback(ms);
   } catch {
     return undefined;
