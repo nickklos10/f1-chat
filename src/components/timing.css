@@ -901,7 +901,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(6px, 1vw, 18px);
+  gap: clamp(6px, 0.7vw, 14px);
   padding: 12px 4px;
   color: #cdd0d8;
 }
@@ -922,7 +922,7 @@
   font-weight: 450;
 }
 .circuit-picker svg {
-  width: clamp(44px, 4.35vw, 76px);
+  width: clamp(44px, 4.1vw, 74px);
   color: #999fac;
   stroke-width: 1.8;
 }

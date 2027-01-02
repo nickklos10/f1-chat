@@ -29,7 +29,7 @@ export function CircuitPicker({
     <>
       <div className="timing-bar">
         <h2>{live ? "Live timing" : "Race replays"}</h2>
-        <nav className="feed-switch" aria-label="Timing view">
+        <div role="navigation" className="feed-switch" aria-label="Timing view">
           {live || pit ? (
             <a href={replayURL(race)}>
               <Activity />
@@ -67,10 +67,14 @@ export function CircuitPicker({
             <Radio />
             Live feed
           </a>
-        </nav>
+        </div>
       </div>
       {!active && (
-        <nav aria-label="Race replays" className="circuit-picker">
+        <div
+          role="navigation"
+          aria-label="Race replays"
+          className="circuit-picker"
+        >
           {circuitIds.map((id) => {
             const c = circuits[id],
               selected = !live && id === race;
@@ -105,7 +109,7 @@ export function CircuitPicker({
               </a>
             );
           })}
-        </nav>
+        </div>
       )}
     </>
   );
