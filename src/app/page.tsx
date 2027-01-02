@@ -178,7 +178,7 @@ export default function Home() {
         {page === "strategy" && <Strategy />}
         {(page === "standings" || page === "calendar") && (
           <Results
-            key={season.year + route + revision}
+            key={(page === "calendar" ? "" : season.year) + route + revision}
             focusCode={
               new URLSearchParams(route.split("?")[1]).get("driver") ??
               undefined

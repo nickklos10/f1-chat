@@ -1,4 +1,6 @@
+import { schedule, decodeCalendar } from "./schedule";
 import {
+  mergeSnapshot,
   channels,
   combine,
   compatible,
@@ -106,9 +108,56 @@ export class FreeProvider {
   private dashConflict = false;
   private streamId?: string;
   private events = new Map<string, { time: number; value: Snapshot }>();
-  private async authorize() {
+  private calendarSource: Source = { next: 0 };
+  private calendarData = schedule;
+  private calendarRequest?: Promise<typeof schedule>;
+  async calendar() {
+    if (this.calendarRequest) return this.calendarRequest;
+    const source = this.calendarSource;
+    if (
+      !process.env.RACEHOOKS_CLIENT_ID ||
+      !process.env.RACEHOOKS_CLIENT_SECRET ||
+      Date.now() < source.next
+    )
+      return this.calendarData;
+    this.calendarRequest = (async () => {
+      source.next = Date.now() + 300000;
+      try {
+        const token = await this.authorize(source);
+        const response = await json(
+          api + "/events?season=" + schedule.year + "&order=asc&limit=40",
+          source,
+          { headers: { Authorization: "Bearer " + token } },
+        );
+        const updated = decodeCalendar(
+          (response.data ?? response).events,
+          schedule.year,
+        );
+        this.calendarData = updated;
+        const raceDay = updated.races.some(
+          (r) => Math.abs(Date.parse(r.date) - Date.now()) < 6 * 3600000,
+        );
+        if (!raceDay) source.next = Math.max(source.next, Date.now() + 3600000);
+      } catch {
+        if (source.state === "credentials") this.expiry = 0;
+        // A failed refresh keeps the last dated schedule.
+      }
+      return this.calendarData;
+    })().finally(() => {
+      this.calendarRequest = undefined;
+    });
+    return this.calendarRequest;
+  }
+  private authorizing?: Promise<string>;
+  private async authorize(source = this.hooks) {
     if (Date.now() < this.expiry) return this.token;
-    const result = await json(api + "/oauth", this.hooks, {
+    return (this.authorizing ??= this.requestToken(source).finally(() => {
+      this.authorizing = undefined;
+    }));
+  }
+  private async requestToken(source: Source) {
+    if (Date.now() < this.expiry) return this.token;
+    const result = await json(api + "/oauth", source, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -203,7 +252,13 @@ export class FreeProvider {
           )
             return;
           this.streamId = frame.sessionId;
-          this.events.set(frame.feed, { time, value: decodeEvent(frame) });
+          this.events.set(frame.feed, {
+            time,
+            value: mergeSnapshot(
+              this.events.get(frame.feed)?.value ?? {},
+              decodeEvent(frame),
+            ),
+          });
         });
       })
       .catch(() => {})
@@ -283,7 +338,8 @@ export class FreeProvider {
               feed !== "driver.list")
           )
             continue;
-          context[k] = v;
+          context[k] =
+            k === "drivers" ? mergeSnapshot(context, value).drivers : v;
         }
       }
     }

@@ -1,5 +1,7 @@
+import { calendarAnswer } from "../../../lib/calendar";
+import { readSimulation } from "../../../lib/timing/simulation";
 import { routeQuestion, generate, type Turn } from "../../../lib/chat-engine";
-import { readTiming } from "../../../lib/timing/shared";
+import { readTiming, readCalendar } from "../../../lib/timing/shared";
 import { guide } from "../../../lib/guide";
 function valid(item: unknown): item is Turn {
   if (!item || typeof item !== "object") return false;
@@ -26,11 +28,20 @@ export async function POST(request: Request) {
   }
   const messages = history.map(({ role, content }) => ({ role, content }));
   const question = messages.at(-1).content;
+  const replay =
+    "simulation" in input
+      ? readSimulation(input.simulation?.id, input.simulation?.ms)
+      : undefined;
+  if ("simulation" in input && !replay)
+    return new Response("Replay unavailable", {
+      status: replay === null ? 400 : 503,
+    });
   const plan = await routeQuestion(
     messages,
     input.year,
     input.mode,
     readTiming,
+    replay,
   );
   const { year, mode } = plan;
   const headers = {
@@ -38,11 +49,15 @@ export async function POST(request: Request) {
     "Cache-Control": "no-store, no-transform",
     "X-Accel-Buffering": "no",
   };
+  if (plan.refreshCalendar) {
+    plan.local =
+      calendarAnswer(question, year, await readCalendar()) ?? plan.local;
+  }
   const fallback = () =>
     new Response(plan.local ?? guide(question, year, mode), {
       headers: {
         ...headers,
-        "X-Source": plan.source === "timing" ? "timing" : "guide",
+        "X-Source": plan.source === "model" ? "guide" : plan.source,
       },
     });
   if (plan.local || !process.env.OPENAI_API_KEY) return fallback();

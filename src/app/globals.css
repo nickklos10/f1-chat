@@ -1675,3 +1675,40 @@ div.mini-standing {
     padding: 10px 7px;
   }
 }
+.races time {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.race-status {
+  display: block;
+  margin-top: 4px;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  color: var(--muted);
+}
+.race-status[data-status="Upcoming"] {
+  color: #79caff;
+}
+.race-status[data-status="Completed"] {
+  color: #5bd6a1;
+}
+.light .race-status[data-status="Upcoming"] {
+  color: #125f9b;
+}
+.light .race-status[data-status="Completed"] {
+  color: #08775a;
+}
+.race-note,
+.race-link {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+  margin: 0 0 20px 6px;
+}
+.race-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.races summary svg {
+  flex: none;
+}

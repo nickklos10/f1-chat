@@ -1,6 +1,6 @@
 import type { Turn } from "../chat-engine";
 import { at, gridAt, type LiveResponse } from "./feed";
-import type { SessionBoard } from "./session";
+import { elapsed, type SessionBoard } from "./session";
 import { timingAnswer } from "./engineer";
 
 const normalize = (text: string) =>
@@ -102,8 +102,11 @@ export function liveAnswer(question: string, r: LiveResponse) {
               ? clock(b.dashAt ?? r.now)
               : b.dash),
       ].filter(Boolean);
-  const footer = "\n\n" + [...source, link].join("  \n");
-  if (!b?.active) {
+  const sim = r.simulation;
+  const footer = sim
+    ? "\n\nRaceHooks replay · Canada 2026 · " + elapsed(sim.ms)
+    : "\n\n" + [...source, link].join("  \n");
+  if (!b || (!b.active && !sim)) {
     const idle =
       b?.hooks === "idle" || b?.dash === "idle" || r.state === "inactive";
     return (
@@ -164,7 +167,8 @@ export function liveAnswer(question: string, r: LiveResponse) {
     ].filter(Boolean);
     if (values.length)
       lines.push(
-        values.join(" · ") + (b.weatherAt ? " · " + clock(b.weatherAt) : ""),
+        values.join(" · ") +
+          (b.weatherAt && !sim ? " · " + clock(b.weatherAt) : ""),
       );
     else if (weather) lines.push("No recent weather reading is available.");
   }
@@ -181,7 +185,29 @@ export function liveAnswer(question: string, r: LiveResponse) {
     if (control && !latest.length)
       lines.push("No race control messages have been received.");
   }
-  if (performance) {
+  if (sim && (performance || summary || /top (?:3|three)/.test(q))) {
+    if (
+      summary ||
+      /\b(?:leader|leads|leading|winning|p1|top (?:3|three)|positions?|running order)\b/.test(
+        q,
+      )
+    ) {
+      lines.push(
+        sim.top[0]
+          ? "Running order · " +
+              sim.top.map((code, i) => "P" + (i + 1) + " " + code).join(" · ")
+          : "No leader has been reported yet.",
+      );
+    }
+    if (
+      /\b(?:gaps?|telemetry|speed|tyres?|lap times?|last lap|fastest lap)\b/.test(
+        q,
+      )
+    )
+      lines.push(
+        "This replay has no verified gaps, lap times, tyre data or car telemetry.",
+      );
+  } else if (performance) {
     if (full) {
       const grid = gridAt(r.feed, r.sample);
       lines.push(
@@ -211,7 +237,11 @@ export function liveAnswer(question: string, r: LiveResponse) {
         : "No driver list received yet.",
     );
   }
-  const title = [b.title, b.kind, b.status]
+  if (sim && !lines.length)
+    lines.push(
+      "Ask about the leader, lap, weather, flags, drivers or the latest race control message at this point in the replay.",
+    );
+  const title = [b.title, b.kind, sim ? "Replay" : b.status]
     .filter(Boolean)
     .map(plain)
     .join(" · ");

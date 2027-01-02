@@ -262,7 +262,7 @@ async function main(args) {
     );
   const prices = {
     f1: {
-      ...rates("F1", "gpt-4o-mini", 0.15, 0.075, 0.6),
+      ...rates("F1", "gpt-6-luna", 0.1, 0.01, 0.5),
       embedding: Number(process.env.EMBEDDING_INPUT_USD || 0.02),
     },
     openai: { ...rates("OPENAI_BASE", "gpt-5.4", 2.5, 0.25, 15), embedding: 0 },
