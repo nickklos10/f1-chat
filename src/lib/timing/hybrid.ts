@@ -346,7 +346,24 @@ export function hybridTiming(question: string, r: LiveResponse) {
     named.length === 1 &&
     !/\b(other|compare|penal\w*|stewards)\b/.test(q)
   ) {
-    const d = deletions(b).find((t) => t.car === named[0].number);
+    const notice = b.messages?.find(
+      (m) =>
+        Number(m.text.match(/\bCAR\s+(\d+)\b/i)?.[1]) === named[0].number &&
+        /\bdeleted\b/i.test(m.text),
+    );
+    const d = notice && deletedLap(notice);
+    if (
+      notice &&
+      !d &&
+      /\b(?:duration|time|timed|seconds)\b/.test(q) &&
+      !/\b(?:when|clock|timestamp|time of day)\b/.test(q)
+    ) {
+      return respond(
+        "No lap duration is listed for " +
+          (named[0].code || "car " + named[0].number) +
+          " in the latest deletion notice. A clock time records when an event happened, not how long the lap took.",
+      );
+    }
     if (d)
       return respond(
         d.code +

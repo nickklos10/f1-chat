@@ -226,3 +226,40 @@ test("use the actual top three rather than driver list order", () => {
     /CCC Team B.*AAA and BBB/,
   );
 });
+test("an event clock is not a lap duration and an older duration cannot substitute for it", () => {
+  const frame = makeReplay(
+    [
+      [
+        100,
+        {
+          status: "started",
+          drivers: [{ number: 10, code: "GAS", name: "Pierre GASLY" }],
+          messages: [
+            {
+              text: "CAR 10 (GAS) TIME 1:23.456 DELETED",
+              utc: "2026-06-01T13:15:00Z",
+            },
+          ],
+        },
+      ],
+      [
+        500,
+        {
+          lap: 2,
+          messages: [
+            {
+              text: "CAR 10 (GAS) LAP DELETED - TRACK LIMITS 13:16:02",
+              utc: "2026-06-01T13:16:02Z",
+            },
+          ],
+        },
+      ],
+    ],
+    "canada",
+  );
+  const ask = "What was Gasly’s deleted lap time?";
+  assert.match(hybridTiming(ask, frame(50)).local, /1:23.456/);
+  const answer = hybridTiming(ask, frame(400)).local;
+  assert.match(answer, /No lap duration/);
+  assert.doesNotMatch(answer, /1:23.456|13:16:02/);
+});
